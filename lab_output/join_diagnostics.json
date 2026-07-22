@@ -1,0 +1,42 @@
+[
+  {
+    "pair": "ATU",
+    "raw_rows": 78,
+    "pilot_rows": 78,
+    "raw_unique_ckey": 78,
+    "pilot_unique_ckey": 78,
+    "raw_dup_ckey": 0,
+    "pilot_dup_ckey": 0,
+    "matched": 78,
+    "raw_only": [],
+    "pilot_only": []
+  },
+  {
+    "pairs": [
+      {
+        "pair": "OVGU/BA Social Sciences",
+        "raw_rows": 17,
+        "pilot_rows": 17,
+        "raw_unique_ckey": 17,
+        "pilot_unique_ckey": 17,
+        "raw_dup_ckey": 0,
+        "pilot_dup_ckey": 0,
+        "matched": 17,
+        "raw_only": [],
+        "pilot_only": []
+      },
+      {
+        "pair": "OVGU/MA Peace & Conflict Studies",
+        "raw_rows": 11,
+        "pilot_rows": 11,
+        "raw_unique_ckey": 11,
+        "pilot_unique_ckey": 11,
+        "raw_dup_ckey": 0,
+        "pilot_dup_ckey": 0,
+        "matched": 11,
+        "raw_only": [],
+        "pilot_only": []
+      }
+    ]
+  }
+]
