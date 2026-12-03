@@ -1,0 +1,10 @@
+pair,run_a,run_b,comparison,n,binary_agreement,binary_kappa,scope3_agreement,scope3_kappa,kappa_ENV_SUS,kappa_CLIMATE,kappa_BIODIV,identical_full_code,units_differing
+Mac gemma3:12b | DGX gemma3:12b,Mac gemma3:12b,DGX gemma3:12b,"same model, other machine",117,1.0,1.0,0.9829,0.9741,0.9813,1.0,1.0,111,3
+Mac gemma3:12b | DGX qwen3.8:27b,Mac gemma3:12b,DGX qwen3.8:27b,other machine and model,118,0.9237,0.8253,0.7712,0.6566,0.7855,0.6991,0.7531,38,43
+Mac gemma3:12b | M2 keywords (strict),Mac gemma3:12b,M2 keywords (strict),LLM vs keyword rule,118,0.7373,0.4935,0.5508,0.3334,0.3488,0.35,0.4206,33,73
+Mac gemma3:12b | M2 keywords (compound),Mac gemma3:12b,M2 keywords (compound),LLM vs keyword rule,118,0.8051,0.6012,0.5932,0.39,0.4656,0.35,0.4206,33,70
+DGX gemma3:12b | DGX qwen3.8:27b,DGX gemma3:12b,DGX qwen3.8:27b,"same machine, other model",117,0.9316,0.8427,0.7607,0.6394,0.8199,0.6986,0.7526,37,43
+DGX gemma3:12b | M2 keywords (strict),DGX gemma3:12b,M2 keywords (strict),LLM vs keyword rule,117,0.7436,0.5038,0.5726,0.3552,0.3694,0.3494,0.4199,33,71
+DGX gemma3:12b | M2 keywords (compound),DGX gemma3:12b,M2 keywords (compound),LLM vs keyword rule,117,0.812,0.6139,0.6154,0.4124,0.4581,0.3494,0.4199,33,68
+DGX qwen3.8:27b | M2 keywords (strict),DGX qwen3.8:27b,M2 keywords (strict),LLM vs keyword rule,130,0.7769,0.5686,0.6077,0.3835,0.4856,0.554,0.4832,47,65
+DGX qwen3.8:27b | M2 keywords (compound),DGX qwen3.8:27b,M2 keywords (compound),LLM vs keyword rule,130,0.8538,0.7043,0.6308,0.4223,0.6075,0.554,0.4832,46,63

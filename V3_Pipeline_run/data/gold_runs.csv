@@ -1,0 +1,6 @@
+run,machine,model,digest,ollama,think,python,platform,commit,prompt_sha,units,coded,failed,retries,in,partial,out,ENV_SUS,CLIMATE,BIODIV,mean_confidence,en_in_or_partial,en_coded,de_in_or_partial,de_coded,median_s_per_call,p90_s_per_call,wall_clock_min,output_tokens_mean
+Mac gemma3:12b,Mac,gemma3:12b,f4031aab637d,0.40.18,n/a,3.11.16,macOS-27.0.1-arm64-arm-64bit,a778c6a,432f1adf1194,130,118,12,36,45,40,33,77,21,24,0.954,45,58,40,60,3.18,3.765,7.5,62.2
+DGX gemma3:12b,DGX,gemma3:12b,b92b218582c5,0.35.0,n/a,3.12.3,Linux-6.17.0-1021-nvidia-aarch64-with-glibc2.39,a778c6a,432f1adf1194,130,117,13,39,47,37,33,75,21,24,0.95,44,57,40,60,12.18,14.758,29.8,62.3
+DGX qwen3.8:27b,DGX,qwen3.8:27b,aaee06c39dcf,0.35.0,medium,3.12.3,Linux-6.17.0-1021-nvidia-aarch64-with-glibc2.39,a778c6a,432f1adf1194,130,130,0,0,45,36,49,74,19,21,0.864,37,60,44,70,53.87,88.084,128.9,764.1
+M2 keywords (strict),both (identical),keyword rule M2 strict,,,,3.11.16,macOS-27.0.1-arm64-arm-64bit,a778c6a,,130,130,0,,56,0,74,43,8,9,,29,60,27,70,,,,
+M2 keywords (compound),both (identical),keyword rule M2 compound,,,,3.11.16,macOS-27.0.1-arm64-arm-64bit,a778c6a,,130,130,0,,68,0,62,56,8,9,,29,60,39,70,,,,

@@ -1,0 +1,19 @@
+pair,scope_a,scope_b,units
+Mac gemma3:12b | DGX gemma3:12b,in,in,45
+Mac gemma3:12b | DGX gemma3:12b,out,out,33
+Mac gemma3:12b | DGX gemma3:12b,partial,in,2
+Mac gemma3:12b | DGX gemma3:12b,partial,partial,37
+Mac gemma3:12b | DGX qwen3.8:27b,in,in,35
+Mac gemma3:12b | DGX qwen3.8:27b,in,out,1
+Mac gemma3:12b | DGX qwen3.8:27b,in,partial,9
+Mac gemma3:12b | DGX qwen3.8:27b,out,out,33
+Mac gemma3:12b | DGX qwen3.8:27b,partial,in,9
+Mac gemma3:12b | DGX qwen3.8:27b,partial,out,8
+Mac gemma3:12b | DGX qwen3.8:27b,partial,partial,23
+DGX gemma3:12b | DGX qwen3.8:27b,in,in,35
+DGX gemma3:12b | DGX qwen3.8:27b,in,out,1
+DGX gemma3:12b | DGX qwen3.8:27b,in,partial,11
+DGX gemma3:12b | DGX qwen3.8:27b,out,out,33
+DGX gemma3:12b | DGX qwen3.8:27b,partial,in,9
+DGX gemma3:12b | DGX qwen3.8:27b,partial,out,7
+DGX gemma3:12b | DGX qwen3.8:27b,partial,partial,21

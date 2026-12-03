@@ -1,0 +1,571 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<style>
+  .s4 { font-family: var(--font-anthropic-sans); color: var(--color-fg); max-width: 72rem; }
+  .s4 h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-sm); }
+  .s4 h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-xl) 0 var(--cds-gap-xs); }
+  .s4-lede { font-size: var(--cds-font-size-body); line-height: 1.5; margin: 0 0 var(--cds-gap-xs); }
+  .s4-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); line-height: 1.45; margin: 0 0 var(--cds-gap-md); }
+  .s4-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--cds-gap-md); margin-top: var(--cds-gap-lg); }
+  .s4-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+  .s4-card-label { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-xs); }
+  .s4-card-value { font-size: var(--cds-font-size-title); font-weight: var(--cds-font-weight-medium); margin: 0; }
+  .s4-card-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: var(--cds-gap-xs) 0 0; }
+  .s4-tablewrap { overflow-x: auto; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+  .s4-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); }
+  .s4-table th, .s4-table td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .s4-table thead th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); background: var(--color-panel); }
+  .s4-table tbody tr:last-child td { border-bottom: 0; }
+  .s4-table td.s4-num, .s4-table th.s4-num { text-align: right; font-variant-numeric: tabular-nums; }
+  .s4-table td.s4-yes { color: var(--color-ok); }
+  .s4-table td.s4-no { color: var(--color-bad); font-weight: var(--cds-font-weight-medium); }
+  .s4-chart [data-draw] { position: relative; }
+  .s4-chart { position: relative; container-type: inline-size; min-height: 12rem; margin-bottom: var(--cds-gap-md); }
+  .s4-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-sm); padding: 0; list-style: none; }
+  .s4-legend li { display: inline-flex; align-items: center; gap: 6px; }
+  .s4-swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .s4-dot-key { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .s4-row { display: grid; grid-template-columns: minmax(9rem, 15rem) 1fr; align-items: center; gap: var(--cds-gap-sm); margin: 6px 0; }
+  .s4-rowlabel { font-size: var(--cds-font-size-caption); line-height: 1.3; }
+  .s4-rowlabel small { display: block; color: var(--color-fg-muted); }
+  .s4-seg { display: flex; height: 28px; gap: 2px; }
+  .s4-seg > div { border-radius: 4px; display: flex; align-items: center; padding-left: 6px; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; overflow: hidden; white-space: nowrap; cursor: default; }
+  .s4-track { position: relative; height: 24px; }
+  .s4-track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--cds-chart-grid); }
+  .s4-dot { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px var(--color-bg); cursor: default; }
+  .s4-dot::after { content: ""; position: absolute; inset: -8px; }
+  .s4-ref { position: absolute; top: -4px; bottom: -4px; border-left: 1px solid var(--cds-chart-reference); }
+  .s4-axis { position: relative; height: 18px; font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); font-variant-numeric: tabular-nums; }
+  .s4-axis span { position: absolute; transform: translateX(-50%); }
+  .s4-tip { position: absolute; z-index: 5; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 10px; font-size: var(--cds-font-size-caption); line-height: 1.4; max-width: 18rem; }
+  .s4-tip b { font-weight: var(--cds-font-weight-medium); }
+  .s4-tip span { color: var(--cds-text-secondary); }
+  .s4 details { margin-top: var(--cds-gap-lg); }
+  .s4 details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+  .s4 details ul { padding-left: 1.2rem; line-height: 1.5; font-size: var(--cds-font-size-caption); }
+  .s4-select-row { display: flex; align-items: center; gap: var(--cds-gap-sm); flex-wrap: wrap; font-size: var(--cds-font-size-caption); margin-bottom: var(--cds-gap-sm); }
+  .s4-err { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+  @container (max-width: 520px) {
+    .s4-row { grid-template-columns: 1fr; gap: 4px; }
+  }
+</style>
+
+<div class="s4">
+  <header id="top">
+    <h1>s4pipe v0.3: Mac vs DGX run comparison</h1>
+    <p class="s4-lede" id="lede">
+      <span class="s4-det-same">The keyword layer and the 2023 baseline reproduction came out byte-identical on both machines (<b data-draw="det_identical" data-source="det_summary" data-field="identical" data-row="0" class="dash-skeleton">—</b> of <b data-draw="det_total" data-source="det_summary" data-field="total" data-row="0" class="dash-skeleton">—</b> files).</span><span class="s4-det-diff" hidden>Some keyword-layer files differ between the machines (<b data-draw="det_identical2" data-source="det_summary" data-field="identical" data-row="0" class="dash-skeleton">—</b> of <b data-draw="det_total2" data-source="det_summary" data-field="total" data-row="0" class="dash-skeleton">—</b> identical); see the file table.</span>
+      The same model, gemma3:12b, agreed with itself across machines on <b data-draw="lede_agree_machine" data-source="gold_pairs" data-field="binary_agreement" data-where="pair=Mac gemma3:12b | DGX gemma3:12b" class="dash-skeleton">—</b> of gold units (green vs not green, κ <b data-draw="lede_kappa_machine" data-source="gold_pairs" data-field="binary_kappa" data-where="pair=Mac gemma3:12b | DGX gemma3:12b" class="dash-skeleton">—</b>).
+      Between the study model qwen3.8:27b and gemma3:12b on the DGX, agreement is <b data-draw="lede_agree_model" data-source="gold_pairs" data-field="binary_agreement" data-where="pair=DGX gemma3:12b | DGX qwen3.8:27b" class="dash-skeleton">—</b> (κ <b data-draw="lede_kappa_model" data-source="gold_pairs" data-field="binary_kappa" data-where="pair=DGX gemma3:12b | DGX qwen3.8:27b" class="dash-skeleton">—</b>).
+qwen3.8:27b coded <b data-draw="lede_q_coded" data-source="gold_runs" data-field="coded" data-where="run=DGX qwen3.8:27b" class="dash-skeleton">—</b> of <b data-draw="lede_q_units" data-source="gold_runs" data-field="units" data-where="run=DGX qwen3.8:27b" class="dash-skeleton">—</b> gold units with <b data-draw="lede_q_retries" data-source="gold_runs" data-field="retries" data-where="run=DGX qwen3.8:27b" class="dash-skeleton">—</b> retries, while gemma3:12b lost <b data-draw="lede_g_failed_mac" data-source="gold_runs" data-field="failed" data-where="run=Mac gemma3:12b" class="dash-skeleton">—</b> (Mac) and <b data-draw="lede_g_failed_dgx" data-source="gold_runs" data-field="failed" data-where="run=DGX gemma3:12b" class="dash-skeleton">—</b> (DGX) units to output-schema failures. Among the units without a keyword hit, qwen3.8:27b coded <b data-draw="lede_q_neg" data-source="gold_strata" data-field="in_or_partial" data-where="stratum=kw_negative&amp;run=DGX qwen3.8:27b" class="dash-skeleton">—</b> of <b data-draw="lede_neg_n" data-source="gold_strata" data-field="units_in_stratum" data-where="stratum=kw_negative&amp;run=DGX qwen3.8:27b" class="dash-skeleton">—</b> as green, gemma3:12b on the DGX <b data-draw="lede_g_neg" data-source="gold_strata" data-field="in_or_partial" data-where="stratum=kw_negative&amp;run=DGX gemma3:12b" class="dash-skeleton">—</b>.
+    </p>
+    <p class="s4-note">Same commit (a778c6a), same data, same prompt (codebook_v1_1) on a MacBook (24 GB, local Ollama) and a DGX Spark, run on 2 December 2026. The Mac cannot hold qwen3.8:27b, so it ran the documented fallback gemma3:12b; the DGX ran both. Everything here is agreement between automated runs, not accuracy: no adjudicated human gold labels exist yet.</p>
+  </header>
+
+  <section id="tiles" class="s4-tiles">
+    <div class="s4-card" id="tile-det">
+      <p class="s4-card-label">Keyword layer and baseline files identical on both machines</p>
+      <p class="s4-card-value"><span data-draw="tile_det" data-source="det_summary" data-field="identical" data-row="0" class="dash-skeleton">—</span> / <span data-draw="tile_det_total" data-source="det_summary" data-field="total" data-row="0" class="dash-skeleton">—</span></p>
+      <p class="s4-card-sub">sha256 of every baseline and M2 output file</p>
+    </div>
+    <div class="s4-card" id="tile-machine">
+      <p class="s4-card-label">Same model, other machine: gemma3:12b Mac vs DGX, κ</p>
+      <p class="s4-card-value"><span data-draw="tile_kappa_machine" data-source="gold_pairs" data-field="binary_kappa" data-where="pair=Mac gemma3:12b | DGX gemma3:12b" class="dash-skeleton">—</span></p>
+      <p class="s4-card-sub"><span data-draw="tile_full_machine" data-source="gold_pairs" data-field="identical_full_code" data-where="pair=Mac gemma3:12b | DGX gemma3:12b" class="dash-skeleton">—</span> of <span data-draw="tile_n_machine" data-source="gold_pairs" data-field="n" data-where="pair=Mac gemma3:12b | DGX gemma3:12b" class="dash-skeleton">—</span> units with an identical full code</p>
+    </div>
+    <div class="s4-card" id="tile-model">
+      <p class="s4-card-label">Other model, same machine: qwen3.8:27b vs gemma3:12b on the DGX, κ</p>
+      <p class="s4-card-value"><span data-draw="tile_kappa_model" data-source="gold_pairs" data-field="binary_kappa" data-where="pair=DGX gemma3:12b | DGX qwen3.8:27b" class="dash-skeleton">—</span></p>
+      <p class="s4-card-sub"><span data-draw="tile_full_model" data-source="gold_pairs" data-field="identical_full_code" data-where="pair=DGX gemma3:12b | DGX qwen3.8:27b" class="dash-skeleton">—</span> of <span data-draw="tile_n_model" data-source="gold_pairs" data-field="n" data-where="pair=DGX gemma3:12b | DGX qwen3.8:27b" class="dash-skeleton">—</span> units with an identical full code</p>
+    </div>
+    <div class="s4-card" id="tile-speed">
+      <p class="s4-card-label">Median seconds per LLM call</p>
+      <p class="s4-card-value"><span data-draw="tile_s_mac" data-source="gold_runs" data-field="median_s_per_call" data-where="run=Mac gemma3:12b" class="dash-skeleton">—</span> · <span data-draw="tile_s_dgxg" data-source="gold_runs" data-field="median_s_per_call" data-where="run=DGX gemma3:12b" class="dash-skeleton">—</span> · <span data-draw="tile_s_dgxq" data-source="gold_runs" data-field="median_s_per_call" data-where="run=DGX qwen3.8:27b" class="dash-skeleton">—</span></p>
+      <p class="s4-card-sub">Mac gemma · DGX gemma · DGX qwen. The DGX GPU was shared with another user's batch job, at least during the gemma runs.</p>
+    </div>
+  </section>
+
+  <section id="setup">
+    <h2>Setup of each LLM run</h2>
+    <p class="s4-note">The two gemma3:12b builds are not the same file (different digests) and run on different Ollama versions, so "same model" means same model and quantisation, not the same bytes.</p>
+    <div class="s4-tablewrap">
+      <table class="s4-table" data-source="gold_runs" data-row-key="run">
+        <thead><tr>
+          <th data-field="run">Run</th><th data-field="model">Model</th><th data-field="digest">Digest</th>
+          <th data-field="ollama">Ollama</th><th data-field="think">Thinking</th><th data-field="python">Python</th>
+          <th data-field="platform">Platform</th><th data-field="prompt_sha">Prompt sha256</th>
+        </tr></thead>
+        <tbody data-draw="t_setup"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="deterministic">
+    <h2>Keyword layer and 2023 baseline, file by file</h2>
+    <p class="s4-note">Steps without a model: <code>baseline</code> (reproduces EXAMPLE_GCI-HE_baseline_2023.csv) and <code>gold-run --method m2</code> with the strict and compound German keyword lists. Each step's own summary line is in the Steps table below.</p>
+    <div class="s4-tablewrap">
+      <table class="s4-table" data-source="det_files" data-row-key="file">
+        <thead><tr>
+          <th data-field="file">File</th><th data-field="sha_mac">sha256 Mac</th><th data-field="sha_dgx">sha256 DGX</th>
+          <th data-field="identical">Identical</th><th data-field="differing_cells" class="s4-num">Differing cells</th>
+        </tr></thead>
+        <tbody data-draw="t_det"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="steps">
+    <h2>Steps run on each machine</h2>
+    <p class="s4-note">The last summary line each pipeline step printed, taken from its log.</p>
+    <div class="s4-tablewrap">
+      <table class="s4-table" data-source="steps" data-row-key="step,machine">
+        <thead><tr><th data-field="step">Step</th><th data-field="machine">Machine</th><th data-field="result">Result</th></tr></thead>
+        <tbody data-draw="t_steps"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="gold">
+    <h2>Gold sample: how each run coded the units</h2>
+    <p class="s4-note">Scope per unit (codebook C1). "Failed" means the reply never passed the output schema after three attempts. The keyword rule (M2) has no "partial" class: a unit with any keyword hit counts as in scope.</p>
+    <div class="s4-chart" id="chart-scope" data-source="gold_runs">
+      <ul class="s4-legend" aria-hidden="true">
+        <li><span class="s4-swatch" data-scope-key="in"></span>In scope</li>
+        <li><span class="s4-swatch" data-scope-key="partial"></span>Partial</li>
+        <li><span class="s4-swatch" data-scope-key="out"></span>Out of scope</li>
+        <li><span class="s4-swatch" data-scope-key="failed"></span>Failed (schema)</li>
+      </ul>
+      <div data-draw="c_scope" class="dash-skeleton"></div>
+    </div>
+    <div class="s4-tablewrap">
+      <table class="s4-table" data-source="gold_runs" data-row-key="run">
+        <thead><tr>
+          <th data-field="run">Run</th><th data-field="coded" class="s4-num">Coded</th><th data-field="failed" class="s4-num">Failed</th>
+          <th data-field="retries" class="s4-num">Retries</th><th data-field="in" class="s4-num">In</th><th data-field="partial" class="s4-num">Partial</th>
+          <th data-field="out" class="s4-num">Out</th><th data-field="ENV_SUS" class="s4-num">ENV_SUS</th><th data-field="CLIMATE" class="s4-num">CLIMATE</th>
+          <th data-field="BIODIV" class="s4-num">BIODIV</th><th data-field="en_in_or_partial" class="s4-num">EN green</th><th data-field="en_coded" class="s4-num">EN coded</th>
+          <th data-field="de_in_or_partial" class="s4-num">DE green</th><th data-field="de_coded" class="s4-num">DE coded</th>
+          <th data-field="mean_confidence" class="s4-num">Mean confidence</th><th data-field="median_s_per_call" class="s4-num">Median s/call</th>
+          <th data-field="wall_clock_min" class="s4-num">Wall clock (min)</th><th data-field="output_tokens_mean" class="s4-num">Output tokens (mean)</th>
+        </tr></thead>
+        <tbody data-draw="t_gold_runs"></tbody>
+      </table>
+    </div>
+    <p class="s4-note">Theme counts (ENV_SUS, CLIMATE, BIODIV) are units carrying that theme. "Green" = in or partial scope. Output tokens include the hidden reasoning for qwen3.8:27b.</p>
+  </section>
+
+  <section id="agreement">
+    <h2>Agreement between runs on the gold sample</h2>
+    <p class="s4-note">Cohen's κ on the binary decision green (in or partial) vs out, per pair of runs, over the units both runs coded. The line marks κ = <b data-draw="ref_k">—</b>, the threshold the pipeline uses for good reliability.</p>
+    <div class="s4-chart" id="chart-kappa" data-source="gold_pairs">
+      <ul class="s4-legend" aria-hidden="true">
+        <li><span class="s4-dot-key" data-kind-key="same model, other machine"></span>Same model, other machine</li>
+        <li><span class="s4-dot-key" data-kind-key="same machine, other model"></span>Same machine, other model</li>
+        <li><span class="s4-dot-key" data-kind-key="other machine and model"></span>Other machine and model</li>
+        <li><span class="s4-dot-key" data-kind-key="LLM vs keyword rule"></span>LLM vs keyword rule</li>
+      </ul>
+      <div data-draw="c_kappa" class="dash-skeleton"></div>
+    </div>
+    <div class="s4-tablewrap">
+      <table class="s4-table" data-source="gold_pairs" data-row-key="pair">
+        <thead><tr>
+          <th data-field="comparison">Comparison</th><th data-field="run_a">Run A</th><th data-field="run_b">Run B</th>
+          <th data-field="n" class="s4-num">Units</th><th data-field="binary_agreement" class="s4-num">Agreement (green/out)</th>
+          <th data-field="binary_kappa" class="s4-num">κ (green/out)</th><th data-field="scope3_kappa" class="s4-num">κ (in/partial/out)</th>
+          <th data-field="kappa_ENV_SUS" class="s4-num">κ ENV_SUS</th><th data-field="kappa_CLIMATE" class="s4-num">κ CLIMATE</th>
+          <th data-field="kappa_BIODIV" class="s4-num">κ BIODIV</th><th data-field="identical_full_code" class="s4-num">Identical full code</th>
+          <th data-field="units_differing" class="s4-num">Units differing (scope or themes)</th>
+        </tr></thead>
+        <tbody data-draw="t_pairs"></tbody>
+      </table>
+    </div>
+    <p class="s4-note">Identical full code = same scope, theme set, mode and SDG set.</p>
+
+    <h2 id="confusion-h">Where two runs disagree on scope</h2>
+    <div class="s4-select-row">
+      <label for="s4-pair">Pair</label>
+      <select id="s4-pair" class="dash-select" data-draw="sel_pair" data-source="gold_confusion" aria-label="Pair of runs"></select>
+    </div>
+    <div class="s4-tablewrap">
+      <table class="s4-table" data-source="gold_confusion" data-row-key="pair,scope_a,scope_b">
+        <thead><tr>
+          <th data-field="scope_a">Scope in run A</th><th data-field="scope_b">Scope in run B</th><th data-field="units" class="s4-num">Units</th>
+        </tr></thead>
+        <tbody data-draw="t_confusion"></tbody>
+      </table>
+    </div>
+
+    <h2 id="strata-h">Units the keyword rule calls negative</h2>
+    <p class="s4-note">The gold sample was drawn in two strata, units with and without a keyword hit. Green units that an LLM finds among the keyword-negative ones are candidate recall gains, or over-assignment; only the human gold standard can say which.</p>
+    <div class="s4-tablewrap">
+      <table class="s4-table" data-source="gold_strata" data-row-key="stratum,run">
+        <thead><tr>
+          <th data-field="run">Run</th><th data-field="stratum">Stratum</th><th data-field="units_in_stratum" class="s4-num">Units</th>
+          <th data-field="in_or_partial" class="s4-num">Coded green</th>
+        </tr></thead>
+        <tbody data-draw="t_strata"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="he">
+    <h2>HE probe: a module sample, every field</h2>
+    <p class="s4-note"><code>he-run --method m3 --sample 10</code>: the same randomly drawn modules (seed from config.py) on every run, one call per field. A full HE run over all modules (about 7 hours according to RUN_ME) was not part of this comparison.</p>
+    <div class="s4-tablewrap">
+      <table class="s4-table" data-source="he_runs" data-row-key="run">
+        <thead><tr>
+          <th data-field="run">Run</th><th data-field="modules" class="s4-num">Modules</th><th data-field="units" class="s4-num">Units</th>
+          <th data-field="failed" class="s4-num">Failed</th><th data-field="in" class="s4-num">In</th><th data-field="partial" class="s4-num">Partial</th><th data-field="out" class="s4-num">Out</th>
+        </tr></thead>
+        <tbody data-draw="t_he_runs"></tbody>
+      </table>
+    </div>
+    <h2 id="he-pairs-h">HE probe: agreement between runs</h2>
+    <div class="s4-tablewrap">
+      <table class="s4-table" data-source="he_pairs" data-row-key="pair">
+        <thead><tr>
+          <th data-field="comparison">Comparison</th><th data-field="pair">Pair</th><th data-field="n_units" class="s4-num">Units</th>
+          <th data-field="binary_agreement" class="s4-num">Agreement (green/out)</th><th data-field="binary_kappa" class="s4-num">κ (green/out)</th>
+          <th data-field="scope3_kappa" class="s4-num">κ (in/partial/out)</th><th data-field="identical_full_code" class="s4-num">Identical full code</th>
+        </tr></thead>
+        <tbody data-draw="t_he_pairs"></tbody>
+      </table>
+    </div>
+    <details id="he-gci">
+      <summary>GCI per programme from the probe (plumbing check only)</summary>
+      <p class="s4-note">With one or two modules per programme these indicator values only show that scoring runs end to end. They are not estimates of any programme's GCI.</p>
+      <div class="s4-tablewrap">
+        <table class="s4-table" data-source="he_gci" data-row-key="run,variant,programme">
+          <thead><tr>
+            <th data-field="run">Run</th><th data-field="variant">Variant</th><th data-field="programme">Programme</th>
+            <th data-field="n_modules" class="s4-num">Modules</th><th data-field="GCI" class="s4-num">GCI 0–100</th><th data-field="validity">Validity</th>
+          </tr></thead>
+          <tbody data-draw="t_he_gci"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <details id="caveats">
+    <summary>Caveats and how the runs were made</summary>
+    <ul>
+      <li>The DGX GPU was shared with another user's batch job (deepseek-r1:32b and medgemma-27b) while the gemma3:12b runs went. Whether it also overlapped the qwen3.8:27b run was not checked; the job had ended by the next morning. DGX times are upper bounds, not benchmarks.</li>
+      <li>gemma3:12b sometimes answers scope "partial" with no theme, which the output schema rejects. At temperature 0 with a fixed seed the retry gets the same answer, so those units stay failed. Pairwise statistics use only units both runs coded.</li>
+      <li>qwen3.8:27b with thinking is not deterministic (review REPORT_2 §4.2). This is a single run; the test–retest replicate from RUN_ME step 5 was not run.</li>
+      <li>Not run: the full HE run (about 7 hours), few-shot M4 and <code>evaluate</code> (both need the adjudicated human gold standard).</li>
+      <li>This page holds codes and numbers only. Curriculum text, model quotes, hidden reasoning, audit logs and caches stay on the Mac's university Nextcloud and on the DGX.</li>
+      <li>Mac: <code>output/mac</code>. DGX: <code>~/s4_pipeline/output/dgx_qwen</code> and <code>dgx_gemma</code>, run in tmux session <code>s4</code>; a copy without audit logs, caches and unit texts is in <code>output/dgx</code> on the Mac, and this comparison in <code>output/comparison</code>.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+  dash.calc('det_summary', {
+    title: 'Identical files',
+    description: 'How many keyword-layer and baseline files have the same sha256 on both machines.',
+    inputs: ['det_files'],
+    fn: (files) => [{ identical: files.filter((f) => f.identical === 'yes').length, total: files.length }],
+  });
+
+  window.S4 = (() => {
+    const f2 = d3.format('.2f');
+    const pct = d3.format('.1%');
+    const fmt = {
+      k: (v) => (v == null || v === '' ? '—' : f2(+v)),
+      pct: (v) => (v == null || v === '' ? '—' : pct(+v)),
+      n: (v) => (v == null || v === '' ? '—' : d3.format(',')(+v)),
+      s: (v) => (v == null || v === '' ? '—' : d3.format('.1f')(+v)),
+      t: (v) => (v == null || v === '' ? '—' : String(v)),
+    };
+    const enc = (v) => String(v ?? '').replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D').replace(/,/g, '%2C');
+    function table(tbody, id, cols, keys, filter) {
+      const d = dash.data(id);
+      if (d.status === 'loading') return;
+      if (d.status !== 'ok') {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = cols.length;
+        td.className = 's4-err';
+        td.textContent = d.status === 'error' ? 'This table could not be loaded.' : '—';
+        tr.append(td);
+        tbody.replaceChildren(tr);
+        return;
+      }
+      const rows = filter ? d.data.filter(filter) : d.data;
+      tbody.replaceChildren(...rows.map((r) => {
+        const tr = document.createElement('tr');
+        tr.dataset.key = keys.map((k) => enc(r[k])).join(',');
+        for (const c of cols) {
+          const td = document.createElement('td');
+          td.textContent = (c.fmt || fmt.t)(r[c.f]);
+          if (c.num) td.classList.add('s4-num');
+          if (c.cls) { const k = c.cls(r[c.f]); if (k) td.classList.add(k); }
+          tr.append(td);
+        }
+        return tr;
+      }));
+    }
+    function cell(el, id, where, field, f) {
+      const d = dash.data(id);
+      if (d.status === 'loading') return;
+      el.classList.remove('dash-skeleton');
+      if (d.status !== 'ok') { el.textContent = '—'; return; }
+      const conds = Array.isArray(where[0]) ? where : [where];
+      const r = d.data.find((x) => conds.every(([k, v]) => String(x[k]) === v));
+      el.textContent = r ? (f || fmt.t)(r[field]) : '—';
+    }
+    function tip(box) {
+      let t = box.querySelector(':scope > .s4-tip');  // box is the drawing element itself
+      if (!t) { t = document.createElement('div'); t.className = 's4-tip'; t.hidden = true; box.append(t); }
+      return {
+        show(ev, lines) {
+          t.replaceChildren(...lines.map(([b, s], i) => {
+            const p = document.createElement('div');
+            if (b) { const e = document.createElement('b'); e.textContent = b; p.append(e); }
+            if (s) { const e = document.createElement('span'); e.textContent = (b ? ' ' : '') + s; p.append(e); }
+            return p;
+          }));
+          t.hidden = false;
+          const r = box.getBoundingClientRect();
+          let x = ev.clientX - r.left + 12, y = ev.clientY - r.top + 12;
+          const w = t.offsetWidth;
+          if (x + w > r.width) x = Math.max(0, ev.clientX - r.left - w - 12);
+          t.style.left = x + 'px';
+          t.style.top = y + 'px';
+        },
+        hide() { t.hidden = true; },
+      };
+    }
+    function textOn(el) {
+      const c = getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
+      if (!c) return '#111';
+      const [r, g, b] = c.slice(0, 3).map((v) => { v = v / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#111' : '#fff';
+    }
+    const SCOPE_COLORS = { in: dash.colors[0], partial: dash.colors[1], out: 'var(--cds-chart-muted)', failed: 'var(--cds-chart-status-critical)' };
+    const KIND_COLORS = {
+      'same model, other machine': dash.colors[0], 'same machine, other model': dash.colors[1],
+      'other machine and model': dash.colors[2], 'LLM vs keyword rule': dash.colors[3],
+    };
+    const REF_KAPPA = 0.8;
+    return { fmt, table, cell, tip, textOn, SCOPE_COLORS, KIND_COLORS, REF_KAPPA, state: { pair: null } };
+  })();
+</script>
+
+<script>
+  (() => {
+    const { fmt, table, cell } = window.S4;
+
+    dash.onData(() => {
+      const d = dash.data('det_summary');
+      if (d.status !== 'ok' || !d.data || !d.data.length) return;
+      const same = d.data[0].identical === d.data[0].total;
+      document.querySelectorAll('.s4-det-same').forEach((e) => { e.hidden = !same; });
+      document.querySelectorAll('.s4-det-diff').forEach((e) => { e.hidden = same; });
+      document.querySelectorAll('[data-scope-key]').forEach((e) => { e.style.background = window.S4.SCOPE_COLORS[e.dataset.scopeKey]; });
+      document.querySelectorAll('[data-kind-key]').forEach((e) => { e.style.background = window.S4.KIND_COLORS[e.dataset.kindKey]; });
+    });
+
+    const det = (field) => (el) => {
+      const d = dash.data('det_summary');
+      if (d.status === 'loading') return;
+      el.classList.remove('dash-skeleton');
+      el.textContent = d.status === 'ok' && d.data && d.data.length ? fmt.n(d.data[0][field]) : '—';
+    };
+    for (const n of ['det_identical', 'det_identical2', 'tile_det']) dash.draw(n, det('identical'));
+    for (const n of ['det_total', 'det_total2', 'tile_det_total']) dash.draw(n, det('total'));
+
+    const MACH = 'Mac gemma3:12b | DGX gemma3:12b';
+    const MODEL = 'DGX gemma3:12b | DGX qwen3.8:27b';
+    dash.draw('lede_agree_machine', (el) => cell(el, 'gold_pairs', ['pair', MACH], 'binary_agreement', fmt.pct));
+    dash.draw('lede_kappa_machine', (el) => cell(el, 'gold_pairs', ['pair', MACH], 'binary_kappa', fmt.k));
+    dash.draw('lede_agree_model', (el) => cell(el, 'gold_pairs', ['pair', MODEL], 'binary_agreement', fmt.pct));
+    dash.draw('lede_kappa_model', (el) => cell(el, 'gold_pairs', ['pair', MODEL], 'binary_kappa', fmt.k));
+    dash.draw('tile_kappa_machine', (el) => cell(el, 'gold_pairs', ['pair', MACH], 'binary_kappa', fmt.k));
+    dash.draw('tile_full_machine', (el) => cell(el, 'gold_pairs', ['pair', MACH], 'identical_full_code', fmt.n));
+    dash.draw('tile_n_machine', (el) => cell(el, 'gold_pairs', ['pair', MACH], 'n', fmt.n));
+    dash.draw('tile_kappa_model', (el) => cell(el, 'gold_pairs', ['pair', MODEL], 'binary_kappa', fmt.k));
+    dash.draw('tile_full_model', (el) => cell(el, 'gold_pairs', ['pair', MODEL], 'identical_full_code', fmt.n));
+    dash.draw('tile_n_model', (el) => cell(el, 'gold_pairs', ['pair', MODEL], 'n', fmt.n));
+    dash.draw('tile_s_mac', (el) => cell(el, 'gold_runs', ['run', 'Mac gemma3:12b'], 'median_s_per_call', fmt.s));
+    dash.draw('tile_s_dgxg', (el) => cell(el, 'gold_runs', ['run', 'DGX gemma3:12b'], 'median_s_per_call', fmt.s));
+    dash.draw('tile_s_dgxq', (el) => cell(el, 'gold_runs', ['run', 'DGX qwen3.8:27b'], 'median_s_per_call', fmt.s));
+
+    const Q = 'DGX qwen3.8:27b';
+    dash.draw('lede_q_coded', (el) => cell(el, 'gold_runs', ['run', Q], 'coded', fmt.n));
+    dash.draw('lede_q_units', (el) => cell(el, 'gold_runs', ['run', Q], 'units', fmt.n));
+    dash.draw('lede_q_retries', (el) => cell(el, 'gold_runs', ['run', Q], 'retries', fmt.n));
+    dash.draw('lede_g_failed_mac', (el) => cell(el, 'gold_runs', ['run', 'Mac gemma3:12b'], 'failed', fmt.n));
+    dash.draw('lede_g_failed_dgx', (el) => cell(el, 'gold_runs', ['run', 'DGX gemma3:12b'], 'failed', fmt.n));
+    dash.draw('lede_q_neg', (el) => cell(el, 'gold_strata', [['stratum', 'kw_negative'], ['run', Q]], 'in_or_partial', fmt.n));
+    dash.draw('lede_neg_n', (el) => cell(el, 'gold_strata', [['stratum', 'kw_negative'], ['run', Q]], 'units_in_stratum', fmt.n));
+    dash.draw('lede_g_neg', (el) => cell(el, 'gold_strata', [['stratum', 'kw_negative'], ['run', 'DGX gemma3:12b']], 'in_or_partial', fmt.n));
+    dash.draw('ref_k', (el) => { el.textContent = d3.format('.2f')(window.S4.REF_KAPPA); });
+    dash.draw('t_steps', (tb) => table(tb, 'steps', [{ f: 'step' }, { f: 'machine' }, { f: 'result' }], ['step', 'machine']));
+    const llmOnly = (r) => !String(r.run).startsWith('M2');
+    dash.draw('t_setup', (tb) => table(tb, 'gold_runs', [
+      { f: 'run' }, { f: 'model' }, { f: 'digest' }, { f: 'ollama' }, { f: 'think' }, { f: 'python' }, { f: 'platform' }, { f: 'prompt_sha' },
+    ], ['run'], llmOnly));
+    dash.draw('t_det', (tb) => table(tb, 'det_files', [
+      { f: 'file' }, { f: 'sha_mac' }, { f: 'sha_dgx' },
+      { f: 'identical', cls: (v) => (v === 'yes' ? 's4-yes' : 's4-no') }, { f: 'differing_cells', num: true, fmt: fmt.n },
+    ], ['file']));
+    dash.draw('t_gold_runs', (tb) => table(tb, 'gold_runs', [
+      { f: 'run' }, ...['coded', 'failed', 'retries', 'in', 'partial', 'out', 'ENV_SUS', 'CLIMATE', 'BIODIV',
+        'en_in_or_partial', 'en_coded', 'de_in_or_partial', 'de_coded'].map((f) => ({ f, num: true, fmt: fmt.n })),
+      { f: 'mean_confidence', num: true, fmt: fmt.k }, { f: 'median_s_per_call', num: true, fmt: fmt.s },
+      { f: 'wall_clock_min', num: true, fmt: fmt.s }, { f: 'output_tokens_mean', num: true, fmt: fmt.s },
+    ], ['run']));
+    dash.draw('t_pairs', (tb) => table(tb, 'gold_pairs', [
+      { f: 'comparison' }, { f: 'run_a' }, { f: 'run_b' }, { f: 'n', num: true, fmt: fmt.n },
+      { f: 'binary_agreement', num: true, fmt: fmt.pct }, { f: 'binary_kappa', num: true, fmt: fmt.k },
+      { f: 'scope3_kappa', num: true, fmt: fmt.k }, { f: 'kappa_ENV_SUS', num: true, fmt: fmt.k },
+      { f: 'kappa_CLIMATE', num: true, fmt: fmt.k }, { f: 'kappa_BIODIV', num: true, fmt: fmt.k },
+      { f: 'identical_full_code', num: true, fmt: fmt.n }, { f: 'units_differing', num: true, fmt: fmt.n },
+    ], ['pair']));
+
+    dash.draw('sel_pair', (sel) => {
+      const d = dash.data('gold_confusion');
+      const pairs = d.status === 'ok' ? [...new Set(d.data.map((r) => r.pair))] : [];
+      const st = window.S4.state;
+      if (!st.pair || !pairs.includes(st.pair)) st.pair = pairs.includes(MODEL) ? MODEL : pairs[0] || null;
+      sel.replaceChildren(...pairs.map((p) => new Option(p.replace(' | ', ' vs '), p)));
+      if (st.pair) sel.value = st.pair;
+      sel.onchange = () => { st.pair = sel.value; dash.draw('t_confusion'); };
+    });
+    dash.draw('t_confusion', (tb) => {
+      const st = window.S4.state;
+      if (!st.pair) {
+        const d = dash.data('gold_confusion');
+        if (d.status === 'ok') {
+          const pairs = [...new Set(d.data.map((r) => r.pair))];
+          st.pair = pairs.includes(MODEL) ? MODEL : pairs[0] || null;
+        }
+      }
+      table(tb, 'gold_confusion', [{ f: 'scope_a' }, { f: 'scope_b' }, { f: 'units', num: true, fmt: fmt.n }],
+        ['pair', 'scope_a', 'scope_b'], (r) => r.pair === st.pair);
+    });
+
+    dash.draw('t_strata', (tb) => table(tb, 'gold_strata', [
+      { f: 'run' }, { f: 'stratum' }, { f: 'units_in_stratum', num: true, fmt: fmt.n }, { f: 'in_or_partial', num: true, fmt: fmt.n },
+    ], ['stratum', 'run']));
+    dash.draw('t_he_runs', (tb) => table(tb, 'he_runs', [
+      { f: 'run' }, ...['modules', 'units', 'failed', 'in', 'partial', 'out'].map((f) => ({ f, num: true, fmt: fmt.n })),
+    ], ['run']));
+    dash.draw('t_he_pairs', (tb) => table(tb, 'he_pairs', [
+      { f: 'comparison' }, { f: 'pair' }, { f: 'n_units', num: true, fmt: fmt.n }, { f: 'binary_agreement', num: true, fmt: fmt.pct },
+      { f: 'binary_kappa', num: true, fmt: fmt.k }, { f: 'scope3_kappa', num: true, fmt: fmt.k }, { f: 'identical_full_code', num: true, fmt: fmt.n },
+    ], ['pair']));
+    dash.draw('t_he_gci', (tb) => table(tb, 'he_gci', [
+      { f: 'run' }, { f: 'variant' }, { f: 'programme' }, { f: 'n_modules', num: true, fmt: fmt.n },
+      { f: 'GCI', num: true, fmt: fmt.s }, { f: 'validity' },
+    ], ['run', 'variant', 'programme']));
+  })();
+</script>
+
+<script>
+  (() => {
+    const { tip, textOn, SCOPE_COLORS, KIND_COLORS, fmt } = window.S4;
+    const PARTS = [['in', 'In scope'], ['partial', 'Partial'], ['out', 'Out of scope'], ['failed', 'Failed (schema)']];
+
+    dash.draw('c_scope', (el) => {
+      const d = dash.data('gold_runs');
+      if (d.status === 'loading') return;
+      el.classList.remove('dash-skeleton');
+      if (d.status !== 'ok') { el.textContent = d.status === 'error' ? 'This chart could not be loaded.' : '—'; return; }
+      const rows = d.data;
+      el.setAttribute('role', 'img');
+      el.setAttribute('aria-label', 'Scope of the 130 gold units per run: ' + rows.map((r) =>
+        `${r.run}: ${r.in} in, ${r.partial} partial, ${r.out} out, ${r.failed} failed`).join('; '));
+      el.replaceChildren(...rows.map((r) => {
+        const total = PARTS.reduce((s, [k]) => s + (+r[k] || 0), 0) || 1;
+        const row = document.createElement('div');
+        row.className = 's4-row';
+        const lab = document.createElement('div');
+        lab.className = 's4-rowlabel';
+        lab.textContent = r.run;
+        const seg = document.createElement('div');
+        seg.className = 's4-seg';
+        for (const [k, name] of PARTS) {
+          const v = +r[k] || 0;
+          if (!v) continue;
+          const b = document.createElement('div');
+          b.style.flex = `${v} 0 0`;
+          b.style.background = SCOPE_COLORS[k];
+          b.textContent = String(v);
+          b.tabIndex = 0;
+          const lines = [[r.run, ''], [name + ':', `${v} of ${total} (${d3.format('.0%')(v / total)})`]];
+          b.addEventListener('pointermove', (ev) => tt.show(ev, lines));
+          b.addEventListener('pointerleave', () => tt.hide());
+          b.addEventListener('focus', () => { const rc = b.getBoundingClientRect(); tt.show({ clientX: rc.left, clientY: rc.bottom }, lines); });
+          b.addEventListener('blur', () => tt.hide());
+          b.setAttribute('aria-label', `${r.run}, ${name}: ${v}`);
+          seg.append(b);
+        }
+        row.append(lab, seg);
+        return row;
+      }));
+      const tt = tip(el);
+      requestAnimationFrame(() => el.querySelectorAll('.s4-seg > div').forEach((b) => {
+        b.style.color = textOn(b);
+        b.style.color = b.scrollWidth > b.clientWidth ? 'transparent' : b.style.color;
+      }));
+    });
+
+    dash.draw('c_kappa', (el) => {
+      const d = dash.data('gold_pairs');
+      if (d.status === 'loading') return;
+      el.classList.remove('dash-skeleton');
+      if (d.status !== 'ok') { el.textContent = d.status === 'error' ? 'This chart could not be loaded.' : '—'; return; }
+      const order = Object.keys(KIND_COLORS);
+      const rows = d.data.filter((r) => r.binary_kappa != null)
+        .sort((a, b) => order.indexOf(a.comparison) - order.indexOf(b.comparison) || b.binary_kappa - a.binary_kappa);
+      const lo = Math.min(0, Math.floor(d3.min(rows, (r) => +r.binary_kappa) * 10) / 10);
+      const x = (v) => `${((v - lo) / (1 - lo)) * 100}%`;
+      el.setAttribute('role', 'img');
+      el.setAttribute('aria-label', 'Cohen kappa per pair of runs: ' + rows.map((r) => `${r.run_a} vs ${r.run_b} ${fmt.k(r.binary_kappa)}`).join('; '));
+      const out = rows.map((r) => {
+        const row = document.createElement('div');
+        row.className = 's4-row';
+        const lab = document.createElement('div');
+        lab.className = 's4-rowlabel';
+        lab.textContent = `${r.run_a} vs ${r.run_b}`;
+        const sm = document.createElement('small');
+        sm.textContent = `κ ${fmt.k(r.binary_kappa)} · ${r.comparison}`;
+        lab.append(sm);
+        const tr = document.createElement('div');
+        tr.className = 's4-track';
+        const ref = document.createElement('div');
+        ref.className = 's4-ref';
+        ref.style.left = x(window.S4.REF_KAPPA);
+        const dot = document.createElement('div');
+        dot.className = 's4-dot';
+        dot.style.left = x(+r.binary_kappa);
+        dot.style.background = KIND_COLORS[r.comparison];
+        dot.tabIndex = 0;
+        const lines = [[`${r.run_a} vs ${r.run_b}`, ''], ['κ', fmt.k(r.binary_kappa)], ['Agreement', fmt.pct(r.binary_agreement)], ['Units', fmt.n(r.n)]];
+        dot.addEventListener('pointermove', (ev) => tt.show(ev, lines));
+        dot.addEventListener('pointerleave', () => tt.hide());
+        dot.addEventListener('focus', () => { const rc = dot.getBoundingClientRect(); tt.show({ clientX: rc.right, clientY: rc.bottom }, lines); });
+        dot.addEventListener('blur', () => tt.hide());
+        dot.setAttribute('aria-label', `${r.run_a} vs ${r.run_b}: kappa ${fmt.k(r.binary_kappa)}`);
+        tr.append(ref, dot);
+        row.append(lab, tr);
+        return row;
+      });
+      const axisRow = document.createElement('div');
+      axisRow.className = 's4-row';
+      const axis = document.createElement('div');
+      axis.className = 's4-axis';
+      for (let v = lo; v <= 1.0001; v += 0.2) {
+        const s = document.createElement('span');
+        s.style.left = x(v);
+        s.textContent = d3.format('.1f')(v);
+        axis.append(s);
+      }
+      axisRow.append(document.createElement('div'), axis);
+      el.replaceChildren(...out, axisRow);
+      const tt = tip(el);
+    });
+  })();
+</script>

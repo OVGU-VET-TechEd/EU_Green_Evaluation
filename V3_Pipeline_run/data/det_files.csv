@@ -1,0 +1,10 @@
+file,sha_mac,sha_dgx,identical,differing_cells
+baseline/GCI-HE_2023_reproduced.csv,23e64af7423a,23e64af7423a,yes,0
+baseline/reproduction_check.csv,750308b464d6,750308b464d6,yes,0
+baseline/GCI-HE_2023_M2_fixed.csv,98dcac9bdb08,98dcac9bdb08,yes,0
+baseline/modules_M2_fixed.csv,c0404e750aa5,c0404e750aa5,yes,0
+baseline/delta_2023rule_vs_M2fixed.csv,0408327e8d65,0408327e8d65,yes,0
+gold/predictions_M2_strict.csv,7c6c5f5909f2,7c6c5f5909f2,yes,0
+gold/predictions_M2_strict.json,cf867c85bf5a,cf867c85bf5a,yes,0
+gold/predictions_M2_compound.csv,f27b2ed1526a,f27b2ed1526a,yes,0
+gold/predictions_M2_compound.json,924ea457aafd,924ea457aafd,yes,0

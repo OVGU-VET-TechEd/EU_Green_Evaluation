@@ -1,0 +1,4 @@
+pair,comparison,n_units,binary_agreement,binary_kappa,scope3_kappa,identical_full_code
+Mac gemma3:12b | DGX gemma3:12b,"same model, other machine",25,1.0,1.0,0.8201,23
+Mac gemma3:12b | DGX qwen3.8:27b,other machine and model,25,0.92,0.7826,0.6988,18
+DGX gemma3:12b | DGX qwen3.8:27b,"same machine, other model",25,0.92,0.7826,0.6964,18

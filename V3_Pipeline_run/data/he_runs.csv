@@ -1,0 +1,4 @@
+run,modules,units,failed,in,partial,out
+Mac gemma3:12b,10,26,1,2,5,18
+DGX gemma3:12b,10,26,1,4,3,18
+DGX qwen3.8:27b,10,26,0,3,2,21

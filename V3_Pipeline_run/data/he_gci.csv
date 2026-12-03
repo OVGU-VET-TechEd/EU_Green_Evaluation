@@ -1,0 +1,55 @@
+run,variant,programme,n_modules,GCI,validity
+Mac gemma3:12b,M2_fixed,OVGU | MA Peace and Conflict Studies,1,0.0,ok
+Mac gemma3:12b,M2_fixed,UA | BA Life Sciences,1,0.0,ok
+Mac gemma3:12b,M2_fixed,UA | MA Environmental Management,1,0.0,ok
+Mac gemma3:12b,M2_fixed,UA | MA International Management,1,0.0,ok
+Mac gemma3:12b,M2_fixed,UPWr | BA Bioeconomy,2,0.0,ok
+Mac gemma3:12b,M2_fixed,UPWr | BA Food Technology,4,50.0,ok
+Mac gemma3:12b,filtered,OVGU | MA Peace and Conflict Studies,1,0.0,ok
+Mac gemma3:12b,filtered,UA | BA Life Sciences,1,0.0,ok
+Mac gemma3:12b,filtered,UA | MA Environmental Management,1,0.0,ok
+Mac gemma3:12b,filtered,UA | MA International Management,1,0.0,ok
+Mac gemma3:12b,filtered,UPWr | BA Bioeconomy,2,0.0,ok
+Mac gemma3:12b,filtered,UPWr | BA Food Technology,4,50.0,ok
+Mac gemma3:12b,semantic,OVGU | MA Peace and Conflict Studies,1,0.0,ok
+Mac gemma3:12b,semantic,UA | BA Life Sciences,1,0.0,ok
+Mac gemma3:12b,semantic,UA | MA Environmental Management,1,0.0,ok
+Mac gemma3:12b,semantic,UA | MA International Management,1,0.0,ok
+Mac gemma3:12b,semantic,UPWr | BA Bioeconomy,2,45.19,ok
+Mac gemma3:12b,semantic,UPWr | BA Food Technology,4,72.55,ok
+DGX gemma3:12b,M2_fixed,OVGU | MA Peace and Conflict Studies,1,0.0,ok
+DGX gemma3:12b,M2_fixed,UA | BA Life Sciences,1,0.0,ok
+DGX gemma3:12b,M2_fixed,UA | MA Environmental Management,1,0.0,ok
+DGX gemma3:12b,M2_fixed,UA | MA International Management,1,0.0,ok
+DGX gemma3:12b,M2_fixed,UPWr | BA Bioeconomy,2,0.0,ok
+DGX gemma3:12b,M2_fixed,UPWr | BA Food Technology,4,50.0,ok
+DGX gemma3:12b,filtered,OVGU | MA Peace and Conflict Studies,1,0.0,ok
+DGX gemma3:12b,filtered,UA | BA Life Sciences,1,0.0,ok
+DGX gemma3:12b,filtered,UA | MA Environmental Management,1,0.0,ok
+DGX gemma3:12b,filtered,UA | MA International Management,1,0.0,ok
+DGX gemma3:12b,filtered,UPWr | BA Bioeconomy,2,0.0,ok
+DGX gemma3:12b,filtered,UPWr | BA Food Technology,4,50.0,ok
+DGX gemma3:12b,semantic,OVGU | MA Peace and Conflict Studies,1,0.0,ok
+DGX gemma3:12b,semantic,UA | BA Life Sciences,1,0.0,ok
+DGX gemma3:12b,semantic,UA | MA Environmental Management,1,0.0,ok
+DGX gemma3:12b,semantic,UA | MA International Management,1,0.0,ok
+DGX gemma3:12b,semantic,UPWr | BA Bioeconomy,2,73.11,ok
+DGX gemma3:12b,semantic,UPWr | BA Food Technology,4,74.01,ok
+DGX qwen3.8:27b,M2_fixed,OVGU | MA Peace and Conflict Studies,1,0.0,ok
+DGX qwen3.8:27b,M2_fixed,UA | BA Life Sciences,1,0.0,ok
+DGX qwen3.8:27b,M2_fixed,UA | MA Environmental Management,1,0.0,ok
+DGX qwen3.8:27b,M2_fixed,UA | MA International Management,1,0.0,ok
+DGX qwen3.8:27b,M2_fixed,UPWr | BA Bioeconomy,2,0.0,ok
+DGX qwen3.8:27b,M2_fixed,UPWr | BA Food Technology,4,50.0,ok
+DGX qwen3.8:27b,filtered,OVGU | MA Peace and Conflict Studies,1,0.0,ok
+DGX qwen3.8:27b,filtered,UA | BA Life Sciences,1,0.0,ok
+DGX qwen3.8:27b,filtered,UA | MA Environmental Management,1,0.0,ok
+DGX qwen3.8:27b,filtered,UA | MA International Management,1,0.0,ok
+DGX qwen3.8:27b,filtered,UPWr | BA Bioeconomy,2,0.0,ok
+DGX qwen3.8:27b,filtered,UPWr | BA Food Technology,4,50.0,ok
+DGX qwen3.8:27b,semantic,OVGU | MA Peace and Conflict Studies,1,0.0,ok
+DGX qwen3.8:27b,semantic,UA | BA Life Sciences,1,0.0,ok
+DGX qwen3.8:27b,semantic,UA | MA Environmental Management,1,0.0,ok
+DGX qwen3.8:27b,semantic,UA | MA International Management,1,0.0,ok
+DGX qwen3.8:27b,semantic,UPWr | BA Bioeconomy,2,48.11,ok
+DGX qwen3.8:27b,semantic,UPWr | BA Food Technology,4,45.61,ok

@@ -1,0 +1,11 @@
+stratum,run,units_in_stratum,in_or_partial
+kw_negative,Mac gemma3:12b,60,22
+kw_negative,DGX gemma3:12b,60,21
+kw_negative,DGX qwen3.8:27b,60,15
+kw_negative,M2 keywords (strict),60,0
+kw_negative,M2 keywords (compound),60,0
+kw_positive,Mac gemma3:12b,70,63
+kw_positive,DGX gemma3:12b,70,63
+kw_positive,DGX qwen3.8:27b,70,66
+kw_positive,M2 keywords (strict),70,56
+kw_positive,M2 keywords (compound),70,68

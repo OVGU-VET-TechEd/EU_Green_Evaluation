@@ -1,0 +1,20 @@
+step,machine,result
+tests (pytest),Mac,"33 passed, 1 skipped in 2.18s"
+tests (pytest),DGX,"33 passed, 1 skipped in 3.41s"
+baseline: 2023 reproduction,Mac,Max abs. difference: 0.0
+baseline: 2023 reproduction,DGX,Max abs. difference: 0.0
+baseline: fixed M2 vs 2023 rule,Mac,"Fixed M2 vs 2023 rule: Spearman rho = 1.0, mean |ΔGCI| = 0.12"
+baseline: fixed M2 vs 2023 rule,DGX,"Fixed M2 vs 2023 rule: Spearman rho = 1.0, mean |ΔGCI| = 0.12"
+gold-run M2 strict,Mac,M2_strict: 130/130 units coded
+gold-run M2 strict,DGX,M2_strict: 130/130 units coded
+gold-run M2 compound,Mac,M2_compound: 130/130 units coded
+gold-run M2 compound,DGX,M2_compound: 130/130 units coded
+check gemma3:12b,Mac,All checks passed.
+check gemma3:12b,DGX,All checks passed.
+gold-run M3 gemma3:12b,Mac,M3_ollama: 118/130 units coded
+gold-run M3 gemma3:12b,DGX,M3_ollama: 117/130 units coded
+he-run M3 probe gemma3:12b,Mac,"M3_ollama: 10 modules, 26 units, {'calls': 25, 'cache_hits': 0, 'retries': 3, 'failed': 1} | M2 vs M3 filtered : rho=1.0  mean|ΔGCI|=0.0 | M2 vs M3 semantic : rho=0.775  mean|ΔGCI|=11.29"
+he-run M3 probe gemma3:12b,DGX,"M3_ollama: 10 modules, 26 units, {'calls': 25, 'cache_hits': 0, 'retries': 3, 'failed': 1} | M2 vs M3 filtered : rho=1.0  mean|ΔGCI|=0.0 | M2 vs M3 semantic : rho=0.775  mean|ΔGCI|=16.19"
+check qwen3.8:27b,DGX,All checks passed.
+gold-run M3 qwen3.8:27b,DGX,M3_ollama: 130/130 units coded
+he-run M3 probe qwen3.8:27b,DGX,"M3_ollama: 10 modules, 26 units, {'calls': 26, 'cache_hits': 0, 'retries': 0, 'failed': 0} | M2 vs M3 filtered : rho=1.0  mean|ΔGCI|=0.0 | M2 vs M3 semantic : rho=0.465  mean|ΔGCI|=8.75"

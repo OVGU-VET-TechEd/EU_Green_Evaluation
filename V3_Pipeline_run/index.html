@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>s4pipe v0.3: Mac vs DGX run comparison</title>
+<style>
+:root {
+  color-scheme: light;
+  --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-anthropic-serif: var(--font-anthropic-sans);
+  --color-fg: #191919; --color-fg-muted: #666666; --color-bg: #ffffff; --color-panel: #f9f9f9;
+  --color-border-line: #e7e7e7; --color-ok: #006c10; --color-warn: #8a5a00; --color-bad: #dc3c3d;
+  --cds-font-size-caption: 0.8125rem; --cds-font-size-body: 1rem; --cds-font-size-heading: 1.125rem;
+  --cds-font-size-title: 1.75rem; --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 36px;
+  --cds-pad-lg: 16px; --cds-radius: 8px;
+  --cds-chart-muted: #c2c2c2; --cds-chart-status-critical: #dc3c3d; --cds-chart-grid: #e7e7e7;
+  --cds-chart-axis: #c2c2c2; --cds-chart-reference: #666666; --cds-text-secondary: #666666;
+  --cds-surface-popover: #ffffff; --cds-border: rgba(11, 11, 11, 0.10);
+  --cds-shadow-popover: 0 4px 16px rgba(0, 0, 0, 0.12);
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-fg: #efefef; --color-fg-muted: #9c9c9c; --color-bg: #191919; --color-panel: #222222;
+    --color-border-line: #303030; --color-ok: #53c556; --color-warn: #f2a600; --color-bad: #eb6263;
+    --cds-chart-muted: #474747; --cds-chart-grid: #303030; --cds-chart-axis: #474747;
+    --cds-chart-reference: #9c9c9c; --cds-text-secondary: #9c9c9c;
+    --cds-surface-popover: #262626; --cds-border: rgba(255, 255, 255, 0.10);
+    --cds-shadow-popover: 0 4px 16px rgba(0, 0, 0, 0.5);
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+  }
+}
+body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); }
+.s4-page { max-width: 72rem; margin: 0 auto; padding: 24px 16px 48px; }
+.s4 a { color: var(--series-1); }
+.dash-skeleton { color: transparent; background: var(--color-panel); border-radius: 4px; }
+.dash-select { font: inherit; padding: 4px 8px; border: 1px solid var(--color-border-line); border-radius: 6px;
+  background-color: var(--color-bg); color: var(--color-fg); }
+.s4-sources td { white-space: normal; vertical-align: top; }
+.s4-built { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: var(--cds-gap-lg); }
+</style>
+</head>
+<body>
+<noscript><p style="padding:16px">This page draws its tables and charts with JavaScript. The numbers are also in the files under <code>data/</code>.</p></noscript>
+<script>
+(() => {
+  const DATA = {"gold_runs":[{"run":"Mac gemma3:12b","machine":"Mac","model":"gemma3:12b","digest":"f4031aab637d","ollama":"0.40.18","think":"n/a","python":"3.11.16","platform":"macOS-27.0.1-arm64-arm-64bit","commit":"a778c6a","prompt_sha":"432f1adf1194","units":130,"coded":118,"failed":12,"retries":36,"in":45,"partial":40,"out":33,"ENV_SUS":77,"CLIMATE":21,"BIODIV":24,"mean_confidence":0.954,"en_in_or_partial":45,"en_coded":58,"de_in_or_partial":40,"de_coded":60,"median_s_per_call":3.18,"p90_s_per_call":3.765,"wall_clock_min":7.5,"output_tokens_mean":62.2},{"run":"DGX gemma3:12b","machine":"DGX","model":"gemma3:12b","digest":"b92b218582c5","ollama":"0.35.0","think":"n/a","python":"3.12.3","platform":"Linux-6.17.0-1021-nvidia-aarch64-with-glibc2.39","commit":"a778c6a","prompt_sha":"432f1adf1194","units":130,"coded":117,"failed":13,"retries":39,"in":47,"partial":37,"out":33,"ENV_SUS":75,"CLIMATE":21,"BIODIV":24,"mean_confidence":0.95,"en_in_or_partial":44,"en_coded":57,"de_in_or_partial":40,"de_coded":60,"median_s_per_call":12.18,"p90_s_per_call":14.758,"wall_clock_min":29.8,"output_tokens_mean":62.3},{"run":"DGX qwen3.8:27b","machine":"DGX","model":"qwen3.8:27b","digest":"aaee06c39dcf","ollama":"0.35.0","think":"medium","python":"3.12.3","platform":"Linux-6.17.0-1021-nvidia-aarch64-with-glibc2.39","commit":"a778c6a","prompt_sha":"432f1adf1194","units":130,"coded":130,"failed":0,"retries":0,"in":45,"partial":36,"out":49,"ENV_SUS":74,"CLIMATE":19,"BIODIV":21,"mean_confidence":0.864,"en_in_or_partial":37,"en_coded":60,"de_in_or_partial":44,"de_coded":70,"median_s_per_call":53.87,"p90_s_per_call":88.084,"wall_clock_min":128.9,"output_tokens_mean":764.1},{"run":"M2 keywords (strict)","machine":"both (identical)","model":"keyword rule M2 strict","digest":"","ollama":null,"think":null,"python":"3.11.16","platform":"macOS-27.0.1-arm64-arm-64bit","commit":"a778c6a","prompt_sha":"","units":130,"coded":130,"failed":0,"retries":null,"in":56,"partial":0,"out":74,"ENV_SUS":43,"CLIMATE":8,"BIODIV":9,"mean_confidence":null,"en_in_or_partial":29,"en_coded":60,"de_in_or_partial":27,"de_coded":70,"median_s_per_call":null,"p90_s_per_call":null,"wall_clock_min":null,"output_tokens_mean":null},{"run":"M2 keywords (compound)","machine":"both (identical)","model":"keyword rule M2 compound","digest":"","ollama":null,"think":null,"python":"3.11.16","platform":"macOS-27.0.1-arm64-arm-64bit","commit":"a778c6a","prompt_sha":"","units":130,"coded":130,"failed":0,"retries":null,"in":68,"partial":0,"out":62,"ENV_SUS":56,"CLIMATE":8,"BIODIV":9,"mean_confidence":null,"en_in_or_partial":29,"en_coded":60,"de_in_or_partial":39,"de_coded":70,"median_s_per_call":null,"p90_s_per_call":null,"wall_clock_min":null,"output_tokens_mean":null}],"gold_pairs":[{"pair":"Mac gemma3:12b | DGX gemma3:12b","run_a":"Mac gemma3:12b","run_b":"DGX gemma3:12b","comparison":"same model, other machine","n":117,"binary_agreement":1.0,"binary_kappa":1.0,"scope3_agreement":0.9829,"scope3_kappa":0.9741,"kappa_ENV_SUS":0.9813,"kappa_CLIMATE":1.0,"kappa_BIODIV":1.0,"identical_full_code":111,"units_differing":3},{"pair":"Mac gemma3:12b | DGX qwen3.8:27b","run_a":"Mac gemma3:12b","run_b":"DGX qwen3.8:27b","comparison":"other machine and model","n":118,"binary_agreement":0.9237,"binary_kappa":0.8253,"scope3_agreement":0.7712,"scope3_kappa":0.6566,"kappa_ENV_SUS":0.7855,"kappa_CLIMATE":0.6991,"kappa_BIODIV":0.7531,"identical_full_code":38,"units_differing":43},{"pair":"Mac gemma3:12b | M2 keywords (strict)","run_a":"Mac gemma3:12b","run_b":"M2 keywords (strict)","comparison":"LLM vs keyword rule","n":118,"binary_agreement":0.7373,"binary_kappa":0.4935,"scope3_agreement":0.5508,"scope3_kappa":0.3334,"kappa_ENV_SUS":0.3488,"kappa_CLIMATE":0.35,"kappa_BIODIV":0.4206,"identical_full_code":33,"units_differing":73},{"pair":"Mac gemma3:12b | M2 keywords (compound)","run_a":"Mac gemma3:12b","run_b":"M2 keywords (compound)","comparison":"LLM vs keyword rule","n":118,"binary_agreement":0.8051,"binary_kappa":0.6012,"scope3_agreement":0.5932,"scope3_kappa":0.39,"kappa_ENV_SUS":0.4656,"kappa_CLIMATE":0.35,"kappa_BIODIV":0.4206,"identical_full_code":33,"units_differing":70},{"pair":"DGX gemma3:12b | DGX qwen3.8:27b","run_a":"DGX gemma3:12b","run_b":"DGX qwen3.8:27b","comparison":"same machine, other model","n":117,"binary_agreement":0.9316,"binary_kappa":0.8427,"scope3_agreement":0.7607,"scope3_kappa":0.6394,"kappa_ENV_SUS":0.8199,"kappa_CLIMATE":0.6986,"kappa_BIODIV":0.7526,"identical_full_code":37,"units_differing":43},{"pair":"DGX gemma3:12b | M2 keywords (strict)","run_a":"DGX gemma3:12b","run_b":"M2 keywords (strict)","comparison":"LLM vs keyword rule","n":117,"binary_agreement":0.7436,"binary_kappa":0.5038,"scope3_agreement":0.5726,"scope3_kappa":0.3552,"kappa_ENV_SUS":0.3694,"kappa_CLIMATE":0.3494,"kappa_BIODIV":0.4199,"identical_full_code":33,"units_differing":71},{"pair":"DGX gemma3:12b | M2 keywords (compound)","run_a":"DGX gemma3:12b","run_b":"M2 keywords (compound)","comparison":"LLM vs keyword rule","n":117,"binary_agreement":0.812,"binary_kappa":0.6139,"scope3_agreement":0.6154,"scope3_kappa":0.4124,"kappa_ENV_SUS":0.4581,"kappa_CLIMATE":0.3494,"kappa_BIODIV":0.4199,"identical_full_code":33,"units_differing":68},{"pair":"DGX qwen3.8:27b | M2 keywords (strict)","run_a":"DGX qwen3.8:27b","run_b":"M2 keywords (strict)","comparison":"LLM vs keyword rule","n":130,"binary_agreement":0.7769,"binary_kappa":0.5686,"scope3_agreement":0.6077,"scope3_kappa":0.3835,"kappa_ENV_SUS":0.4856,"kappa_CLIMATE":0.554,"kappa_BIODIV":0.4832,"identical_full_code":47,"units_differing":65},{"pair":"DGX qwen3.8:27b | M2 keywords (compound)","run_a":"DGX qwen3.8:27b","run_b":"M2 keywords (compound)","comparison":"LLM vs keyword rule","n":130,"binary_agreement":0.8538,"binary_kappa":0.7043,"scope3_agreement":0.6308,"scope3_kappa":0.4223,"kappa_ENV_SUS":0.6075,"kappa_CLIMATE":0.554,"kappa_BIODIV":0.4832,"identical_full_code":46,"units_differing":63}],"gold_confusion":[{"pair":"Mac gemma3:12b | DGX gemma3:12b","scope_a":"in","scope_b":"in","units":45},{"pair":"Mac gemma3:12b | DGX gemma3:12b","scope_a":"out","scope_b":"out","units":33},{"pair":"Mac gemma3:12b | DGX gemma3:12b","scope_a":"partial","scope_b":"in","units":2},{"pair":"Mac gemma3:12b | DGX gemma3:12b","scope_a":"partial","scope_b":"partial","units":37},{"pair":"Mac gemma3:12b | DGX qwen3.8:27b","scope_a":"in","scope_b":"in","units":35},{"pair":"Mac gemma3:12b | DGX qwen3.8:27b","scope_a":"in","scope_b":"out","units":1},{"pair":"Mac gemma3:12b | DGX qwen3.8:27b","scope_a":"in","scope_b":"partial","units":9},{"pair":"Mac gemma3:12b | DGX qwen3.8:27b","scope_a":"out","scope_b":"out","units":33},{"pair":"Mac gemma3:12b | DGX qwen3.8:27b","scope_a":"partial","scope_b":"in","units":9},{"pair":"Mac gemma3:12b | DGX qwen3.8:27b","scope_a":"partial","scope_b":"out","units":8},{"pair":"Mac gemma3:12b | DGX qwen3.8:27b","scope_a":"partial","scope_b":"partial","units":23},{"pair":"DGX gemma3:12b | DGX qwen3.8:27b","scope_a":"in","scope_b":"in","units":35},{"pair":"DGX gemma3:12b | DGX qwen3.8:27b","scope_a":"in","scope_b":"out","units":1},{"pair":"DGX gemma3:12b | DGX qwen3.8:27b","scope_a":"in","scope_b":"partial","units":11},{"pair":"DGX gemma3:12b | DGX qwen3.8:27b","scope_a":"out","scope_b":"out","units":33},{"pair":"DGX gemma3:12b | DGX qwen3.8:27b","scope_a":"partial","scope_b":"in","units":9},{"pair":"DGX gemma3:12b | DGX qwen3.8:27b","scope_a":"partial","scope_b":"out","units":7},{"pair":"DGX gemma3:12b | DGX qwen3.8:27b","scope_a":"partial","scope_b":"partial","units":21}],"gold_strata":[{"stratum":"kw_negative","run":"Mac gemma3:12b","units_in_stratum":60,"in_or_partial":22},{"stratum":"kw_negative","run":"DGX gemma3:12b","units_in_stratum":60,"in_or_partial":21},{"stratum":"kw_negative","run":"DGX qwen3.8:27b","units_in_stratum":60,"in_or_partial":15},{"stratum":"kw_negative","run":"M2 keywords (strict)","units_in_stratum":60,"in_or_partial":0},{"stratum":"kw_negative","run":"M2 keywords (compound)","units_in_stratum":60,"in_or_partial":0},{"stratum":"kw_positive","run":"Mac gemma3:12b","units_in_stratum":70,"in_or_partial":63},{"stratum":"kw_positive","run":"DGX gemma3:12b","units_in_stratum":70,"in_or_partial":63},{"stratum":"kw_positive","run":"DGX qwen3.8:27b","units_in_stratum":70,"in_or_partial":66},{"stratum":"kw_positive","run":"M2 keywords (strict)","units_in_stratum":70,"in_or_partial":56},{"stratum":"kw_positive","run":"M2 keywords (compound)","units_in_stratum":70,"in_or_partial":68}],"det_files":[{"file":"baseline/GCI-HE_2023_reproduced.csv","sha_mac":"23e64af7423a","sha_dgx":"23e64af7423a","identical":"yes","differing_cells":0},{"file":"baseline/reproduction_check.csv","sha_mac":"750308b464d6","sha_dgx":"750308b464d6","identical":"yes","differing_cells":0},{"file":"baseline/GCI-HE_2023_M2_fixed.csv","sha_mac":"98dcac9bdb08","sha_dgx":"98dcac9bdb08","identical":"yes","differing_cells":0},{"file":"baseline/modules_M2_fixed.csv","sha_mac":"c0404e750aa5","sha_dgx":"c0404e750aa5","identical":"yes","differing_cells":0},{"file":"baseline/delta_2023rule_vs_M2fixed.csv","sha_mac":"0408327e8d65","sha_dgx":"0408327e8d65","identical":"yes","differing_cells":0},{"file":"gold/predictions_M2_strict.csv","sha_mac":"7c6c5f5909f2","sha_dgx":"7c6c5f5909f2","identical":"yes","differing_cells":0},{"file":"gold/predictions_M2_strict.json","sha_mac":"cf867c85bf5a","sha_dgx":"cf867c85bf5a","identical":"yes","differing_cells":0},{"file":"gold/predictions_M2_compound.csv","sha_mac":"f27b2ed1526a","sha_dgx":"f27b2ed1526a","identical":"yes","differing_cells":0},{"file":"gold/predictions_M2_compound.json","sha_mac":"924ea457aafd","sha_dgx":"924ea457aafd","identical":"yes","differing_cells":0}],"steps":[{"step":"tests (pytest)","machine":"Mac","result":"33 passed, 1 skipped in 2.18s"},{"step":"tests (pytest)","machine":"DGX","result":"33 passed, 1 skipped in 3.41s"},{"step":"baseline: 2023 reproduction","machine":"Mac","result":"Max abs. difference: 0.0"},{"step":"baseline: 2023 reproduction","machine":"DGX","result":"Max abs. difference: 0.0"},{"step":"baseline: fixed M2 vs 2023 rule","machine":"Mac","result":"Fixed M2 vs 2023 rule: Spearman rho = 1.0, mean |ΔGCI| = 0.12"},{"step":"baseline: fixed M2 vs 2023 rule","machine":"DGX","result":"Fixed M2 vs 2023 rule: Spearman rho = 1.0, mean |ΔGCI| = 0.12"},{"step":"gold-run M2 strict","machine":"Mac","result":"M2_strict: 130/130 units coded"},{"step":"gold-run M2 strict","machine":"DGX","result":"M2_strict: 130/130 units coded"},{"step":"gold-run M2 compound","machine":"Mac","result":"M2_compound: 130/130 units coded"},{"step":"gold-run M2 compound","machine":"DGX","result":"M2_compound: 130/130 units coded"},{"step":"check gemma3:12b","machine":"Mac","result":"All checks passed."},{"step":"check gemma3:12b","machine":"DGX","result":"All checks passed."},{"step":"gold-run M3 gemma3:12b","machine":"Mac","result":"M3_ollama: 118/130 units coded"},{"step":"gold-run M3 gemma3:12b","machine":"DGX","result":"M3_ollama: 117/130 units coded"},{"step":"he-run M3 probe gemma3:12b","machine":"Mac","result":"M3_ollama: 10 modules, 26 units, {'calls': 25, 'cache_hits': 0, 'retries': 3, 'failed': 1} | M2 vs M3 filtered : rho=1.0  mean|ΔGCI|=0.0 | M2 vs M3 semantic : rho=0.775  mean|ΔGCI|=11.29"},{"step":"he-run M3 probe gemma3:12b","machine":"DGX","result":"M3_ollama: 10 modules, 26 units, {'calls': 25, 'cache_hits': 0, 'retries': 3, 'failed': 1} | M2 vs M3 filtered : rho=1.0  mean|ΔGCI|=0.0 | M2 vs M3 semantic : rho=0.775  mean|ΔGCI|=16.19"},{"step":"check qwen3.8:27b","machine":"DGX","result":"All checks passed."},{"step":"gold-run M3 qwen3.8:27b","machine":"DGX","result":"M3_ollama: 130/130 units coded"},{"step":"he-run M3 probe qwen3.8:27b","machine":"DGX","result":"M3_ollama: 10 modules, 26 units, {'calls': 26, 'cache_hits': 0, 'retries': 0, 'failed': 0} | M2 vs M3 filtered : rho=1.0  mean|ΔGCI|=0.0 | M2 vs M3 semantic : rho=0.465  mean|ΔGCI|=8.75"}],"he_runs":[{"run":"Mac gemma3:12b","modules":10,"units":26,"failed":1,"in":2,"partial":5,"out":18},{"run":"DGX gemma3:12b","modules":10,"units":26,"failed":1,"in":4,"partial":3,"out":18},{"run":"DGX qwen3.8:27b","modules":10,"units":26,"failed":0,"in":3,"partial":2,"out":21}],"he_pairs":[{"pair":"Mac gemma3:12b | DGX gemma3:12b","comparison":"same model, other machine","n_units":25,"binary_agreement":1.0,"binary_kappa":1.0,"scope3_kappa":0.8201,"identical_full_code":23},{"pair":"Mac gemma3:12b | DGX qwen3.8:27b","comparison":"other machine and model","n_units":25,"binary_agreement":0.92,"binary_kappa":0.7826,"scope3_kappa":0.6988,"identical_full_code":18},{"pair":"DGX gemma3:12b | DGX qwen3.8:27b","comparison":"same machine, other model","n_units":25,"binary_agreement":0.92,"binary_kappa":0.7826,"scope3_kappa":0.6964,"identical_full_code":18}],"he_gci":[{"run":"Mac gemma3:12b","variant":"M2_fixed","programme":"OVGU | MA Peace and Conflict Studies","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"Mac gemma3:12b","variant":"M2_fixed","programme":"UA | BA Life Sciences","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"Mac gemma3:12b","variant":"M2_fixed","programme":"UA | MA Environmental Management","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"Mac gemma3:12b","variant":"M2_fixed","programme":"UA | MA International Management","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"Mac gemma3:12b","variant":"M2_fixed","programme":"UPWr | BA Bioeconomy","n_modules":2,"GCI":0.0,"validity":"ok"},{"run":"Mac gemma3:12b","variant":"M2_fixed","programme":"UPWr | BA Food Technology","n_modules":4,"GCI":50.0,"validity":"ok"},{"run":"Mac gemma3:12b","variant":"filtered","programme":"OVGU | MA Peace and Conflict Studies","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"Mac gemma3:12b","variant":"filtered","programme":"UA | BA Life Sciences","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"Mac gemma3:12b","variant":"filtered","programme":"UA | MA Environmental Management","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"Mac gemma3:12b","variant":"filtered","programme":"UA | MA International Management","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"Mac gemma3:12b","variant":"filtered","programme":"UPWr | BA Bioeconomy","n_modules":2,"GCI":0.0,"validity":"ok"},{"run":"Mac gemma3:12b","variant":"filtered","programme":"UPWr | BA Food Technology","n_modules":4,"GCI":50.0,"validity":"ok"},{"run":"Mac gemma3:12b","variant":"semantic","programme":"OVGU | MA Peace and Conflict Studies","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"Mac gemma3:12b","variant":"semantic","programme":"UA | BA Life Sciences","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"Mac gemma3:12b","variant":"semantic","programme":"UA | MA Environmental Management","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"Mac gemma3:12b","variant":"semantic","programme":"UA | MA International Management","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"Mac gemma3:12b","variant":"semantic","programme":"UPWr | BA Bioeconomy","n_modules":2,"GCI":45.19,"validity":"ok"},{"run":"Mac gemma3:12b","variant":"semantic","programme":"UPWr | BA Food Technology","n_modules":4,"GCI":72.55,"validity":"ok"},{"run":"DGX gemma3:12b","variant":"M2_fixed","programme":"OVGU | MA Peace and Conflict Studies","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX gemma3:12b","variant":"M2_fixed","programme":"UA | BA Life Sciences","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX gemma3:12b","variant":"M2_fixed","programme":"UA | MA Environmental Management","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX gemma3:12b","variant":"M2_fixed","programme":"UA | MA International Management","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX gemma3:12b","variant":"M2_fixed","programme":"UPWr | BA Bioeconomy","n_modules":2,"GCI":0.0,"validity":"ok"},{"run":"DGX gemma3:12b","variant":"M2_fixed","programme":"UPWr | BA Food Technology","n_modules":4,"GCI":50.0,"validity":"ok"},{"run":"DGX gemma3:12b","variant":"filtered","programme":"OVGU | MA Peace and Conflict Studies","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX gemma3:12b","variant":"filtered","programme":"UA | BA Life Sciences","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX gemma3:12b","variant":"filtered","programme":"UA | MA Environmental Management","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX gemma3:12b","variant":"filtered","programme":"UA | MA International Management","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX gemma3:12b","variant":"filtered","programme":"UPWr | BA Bioeconomy","n_modules":2,"GCI":0.0,"validity":"ok"},{"run":"DGX gemma3:12b","variant":"filtered","programme":"UPWr | BA Food Technology","n_modules":4,"GCI":50.0,"validity":"ok"},{"run":"DGX gemma3:12b","variant":"semantic","programme":"OVGU | MA Peace and Conflict Studies","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX gemma3:12b","variant":"semantic","programme":"UA | BA Life Sciences","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX gemma3:12b","variant":"semantic","programme":"UA | MA Environmental Management","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX gemma3:12b","variant":"semantic","programme":"UA | MA International Management","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX gemma3:12b","variant":"semantic","programme":"UPWr | BA Bioeconomy","n_modules":2,"GCI":73.11,"validity":"ok"},{"run":"DGX gemma3:12b","variant":"semantic","programme":"UPWr | BA Food Technology","n_modules":4,"GCI":74.01,"validity":"ok"},{"run":"DGX qwen3.8:27b","variant":"M2_fixed","programme":"OVGU | MA Peace and Conflict Studies","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX qwen3.8:27b","variant":"M2_fixed","programme":"UA | BA Life Sciences","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX qwen3.8:27b","variant":"M2_fixed","programme":"UA | MA Environmental Management","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX qwen3.8:27b","variant":"M2_fixed","programme":"UA | MA International Management","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX qwen3.8:27b","variant":"M2_fixed","programme":"UPWr | BA Bioeconomy","n_modules":2,"GCI":0.0,"validity":"ok"},{"run":"DGX qwen3.8:27b","variant":"M2_fixed","programme":"UPWr | BA Food Technology","n_modules":4,"GCI":50.0,"validity":"ok"},{"run":"DGX qwen3.8:27b","variant":"filtered","programme":"OVGU | MA Peace and Conflict Studies","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX qwen3.8:27b","variant":"filtered","programme":"UA | BA Life Sciences","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX qwen3.8:27b","variant":"filtered","programme":"UA | MA Environmental Management","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX qwen3.8:27b","variant":"filtered","programme":"UA | MA International Management","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX qwen3.8:27b","variant":"filtered","programme":"UPWr | BA Bioeconomy","n_modules":2,"GCI":0.0,"validity":"ok"},{"run":"DGX qwen3.8:27b","variant":"filtered","programme":"UPWr | BA Food Technology","n_modules":4,"GCI":50.0,"validity":"ok"},{"run":"DGX qwen3.8:27b","variant":"semantic","programme":"OVGU | MA Peace and Conflict Studies","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX qwen3.8:27b","variant":"semantic","programme":"UA | BA Life Sciences","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX qwen3.8:27b","variant":"semantic","programme":"UA | MA Environmental Management","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX qwen3.8:27b","variant":"semantic","programme":"UA | MA International Management","n_modules":1,"GCI":0.0,"validity":"ok"},{"run":"DGX qwen3.8:27b","variant":"semantic","programme":"UPWr | BA Bioeconomy","n_modules":2,"GCI":48.11,"validity":"ok"},{"run":"DGX qwen3.8:27b","variant":"semantic","programme":"UPWr | BA Food Technology","n_modules":4,"GCI":45.61,"validity":"ok"}]};
+  const calcs = {}, draws = new Map(), onData = [];
+  const ok = (rows) => ({ status: 'ok', data: rows, columns: rows.length ? Object.keys(rows[0]) : [],
+                          refreshing: false, truncated: false });
+  const dash = {
+    colors: ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)'],
+    data(id) {
+      const c = calcs[id];
+      if (c) {
+        if (!('value' in c)) c.value = c.fn(...c.inputs.map((i) => dash.data(i).data));
+        return ok(c.value);
+      }
+      return DATA[id] ? ok(DATA[id]) : { status: 'missing', data: [] };
+    },
+    calc(id, spec) { calcs[id] = { inputs: spec.inputs || [], fn: spec.fn }; },
+    loader() {},
+    draw(name, fn) { if (fn === undefined) run(name); else draws.set(name, fn); },
+    onData(fn) { onData.push(fn); },
+    params: () => ({}), setParams() {}, resetParams() {}, setLink() {}, refresh() {},
+  };
+  function run(name) {
+    const fn = draws.get(name);
+    if (!fn) return;
+    document.querySelectorAll(`[data-draw="${name}"]`).forEach((el) => {
+      try { fn(el); } catch (e) { console.error('drawing', name, e); }
+    });
+  }
+  function runAll() {
+    onData.forEach((f) => { try { f(); } catch (e) { console.error('onData', e); } });
+    for (const name of draws.keys()) run(name);
+  }
+  window.dash = dash;
+  window.__s4boot = () => {
+    runAll();
+    let w = window.innerWidth, t = null;
+    window.addEventListener('resize', () => {
+      if (window.innerWidth === w) return;
+      w = window.innerWidth;
+      clearTimeout(t);
+      t = setTimeout(runAll, 120);
+    });
+  };
+
+  const num = (p, group) => ({ minimumFractionDigits: p, maximumFractionDigits: p, useGrouping: group });
+  window.d3 = {
+    format(spec) {  // supports the specs the page uses: ".2f", ".1f", ".1%", ".0%", ","
+      const m = /^(,)?(?:\.(\d+))?([f%])?$/.exec(spec);
+      if (!m) throw new Error('d3.format stand-in: unsupported spec ' + spec);
+      const group = !!m[1], p = m[2] == null ? null : +m[2], type = m[3];
+      return (v) => {
+        v = +v;
+        if (type === '%') return (v * 100).toLocaleString('en-US', num(p ?? 0, group)) + '%';
+        if (type === 'f') return v.toLocaleString('en-US', num(p ?? 6, group));
+        return v.toLocaleString('en-US', { useGrouping: group, maximumFractionDigits: 6 });
+      };
+    },
+    min(xs, f) {
+      let m;
+      for (const x of xs) {
+        const v = f ? f(x) : x;
+        if (v != null && !Number.isNaN(+v) && (m === undefined || +v < m)) m = +v;
+      }
+      return m;
+    },
+  };
+})();
+</script>
+<main class="s4-page">
+<style>
+  .s4 { font-family: var(--font-anthropic-sans); color: var(--color-fg); max-width: 72rem; }
+  .s4 h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-sm); }
+  .s4 h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-xl) 0 var(--cds-gap-xs); }
+  .s4-lede { font-size: var(--cds-font-size-body); line-height: 1.5; margin: 0 0 var(--cds-gap-xs); }
+  .s4-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); line-height: 1.45; margin: 0 0 var(--cds-gap-md); }
+  .s4-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--cds-gap-md); margin-top: var(--cds-gap-lg); }
+  .s4-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+  .s4-card-label { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-xs); }
+  .s4-card-value { font-size: var(--cds-font-size-title); font-weight: var(--cds-font-weight-medium); margin: 0; }
+  .s4-card-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: var(--cds-gap-xs) 0 0; }
+  .s4-tablewrap { overflow-x: auto; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+  .s4-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); }
+  .s4-table th, .s4-table td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .s4-table thead th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); background: var(--color-panel); }
+  .s4-table tbody tr:last-child td { border-bottom: 0; }
+  .s4-table td.s4-num, .s4-table th.s4-num { text-align: right; font-variant-numeric: tabular-nums; }
+  .s4-table td.s4-yes { color: var(--color-ok); }
+  .s4-table td.s4-no { color: var(--color-bad); font-weight: var(--cds-font-weight-medium); }
+  .s4-chart [data-draw] { position: relative; }
+  .s4-chart { position: relative; container-type: inline-size; min-height: 12rem; margin-bottom: var(--cds-gap-md); }
+  .s4-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-sm); padding: 0; list-style: none; }
+  .s4-legend li { display: inline-flex; align-items: center; gap: 6px; }
+  .s4-swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .s4-dot-key { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .s4-row { display: grid; grid-template-columns: minmax(9rem, 15rem) 1fr; align-items: center; gap: var(--cds-gap-sm); margin: 6px 0; }
+  .s4-rowlabel { font-size: var(--cds-font-size-caption); line-height: 1.3; }
+  .s4-rowlabel small { display: block; color: var(--color-fg-muted); }
+  .s4-seg { display: flex; height: 28px; gap: 2px; }
+  .s4-seg > div { border-radius: 4px; display: flex; align-items: center; padding-left: 6px; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; overflow: hidden; white-space: nowrap; cursor: default; }
+  .s4-track { position: relative; height: 24px; }
+  .s4-track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--cds-chart-grid); }
+  .s4-dot { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px var(--color-bg); cursor: default; }
+  .s4-dot::after { content: ""; position: absolute; inset: -8px; }
+  .s4-ref { position: absolute; top: -4px; bottom: -4px; border-left: 1px solid var(--cds-chart-reference); }
+  .s4-axis { position: relative; height: 18px; font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); font-variant-numeric: tabular-nums; }
+  .s4-axis span { position: absolute; transform: translateX(-50%); }
+  .s4-tip { position: absolute; z-index: 5; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 10px; font-size: var(--cds-font-size-caption); line-height: 1.4; max-width: 18rem; }
+  .s4-tip b { font-weight: var(--cds-font-weight-medium); }
+  .s4-tip span { color: var(--cds-text-secondary); }
+  .s4 details { margin-top: var(--cds-gap-lg); }
+  .s4 details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+  .s4 details ul { padding-left: 1.2rem; line-height: 1.5; font-size: var(--cds-font-size-caption); }
+  .s4-select-row { display: flex; align-items: center; gap: var(--cds-gap-sm); flex-wrap: wrap; font-size: var(--cds-font-size-caption); margin-bottom: var(--cds-gap-sm); }
+  .s4-err { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+  @container (max-width: 520px) {
+    .s4-row { grid-template-columns: 1fr; gap: 4px; }
+  }
+</style>
+
+<div class="s4">
+  <header id="top">
+    <h1>s4pipe v0.3: Mac vs DGX run comparison</h1>
+    <p class="s4-lede" id="lede">
+      <span class="s4-det-same">The keyword layer and the 2023 baseline reproduction came out byte-identical on both machines (<b data-draw="det_identical" data-source="det_summary" data-field="identical" data-row="0" class="dash-skeleton">—</b> of <b data-draw="det_total" data-source="det_summary" data-field="total" data-row="0" class="dash-skeleton">—</b> files).</span><span class="s4-det-diff" hidden>Some keyword-layer files differ between the machines (<b data-draw="det_identical2" data-source="det_summary" data-field="identical" data-row="0" class="dash-skeleton">—</b> of <b data-draw="det_total2" data-source="det_summary" data-field="total" data-row="0" class="dash-skeleton">—</b> identical); see the file table.</span>
+      The same model, gemma3:12b, agreed with itself across machines on <b data-draw="lede_agree_machine" data-source="gold_pairs" data-field="binary_agreement" data-where="pair=Mac gemma3:12b | DGX gemma3:12b" class="dash-skeleton">—</b> of gold units (green vs not green, κ <b data-draw="lede_kappa_machine" data-source="gold_pairs" data-field="binary_kappa" data-where="pair=Mac gemma3:12b | DGX gemma3:12b" class="dash-skeleton">—</b>).
+      Between the study model qwen3.8:27b and gemma3:12b on the DGX, agreement is <b data-draw="lede_agree_model" data-source="gold_pairs" data-field="binary_agreement" data-where="pair=DGX gemma3:12b | DGX qwen3.8:27b" class="dash-skeleton">—</b> (κ <b data-draw="lede_kappa_model" data-source="gold_pairs" data-field="binary_kappa" data-where="pair=DGX gemma3:12b | DGX qwen3.8:27b" class="dash-skeleton">—</b>).
+qwen3.8:27b coded <b data-draw="lede_q_coded" data-source="gold_runs" data-field="coded" data-where="run=DGX qwen3.8:27b" class="dash-skeleton">—</b> of <b data-draw="lede_q_units" data-source="gold_runs" data-field="units" data-where="run=DGX qwen3.8:27b" class="dash-skeleton">—</b> gold units with <b data-draw="lede_q_retries" data-source="gold_runs" data-field="retries" data-where="run=DGX qwen3.8:27b" class="dash-skeleton">—</b> retries, while gemma3:12b lost <b data-draw="lede_g_failed_mac" data-source="gold_runs" data-field="failed" data-where="run=Mac gemma3:12b" class="dash-skeleton">—</b> (Mac) and <b data-draw="lede_g_failed_dgx" data-source="gold_runs" data-field="failed" data-where="run=DGX gemma3:12b" class="dash-skeleton">—</b> (DGX) units to output-schema failures. Among the units without a keyword hit, qwen3.8:27b coded <b data-draw="lede_q_neg" data-source="gold_strata" data-field="in_or_partial" data-where="stratum=kw_negative&amp;run=DGX qwen3.8:27b" class="dash-skeleton">—</b> of <b data-draw="lede_neg_n" data-source="gold_strata" data-field="units_in_stratum" data-where="stratum=kw_negative&amp;run=DGX qwen3.8:27b" class="dash-skeleton">—</b> as green, gemma3:12b on the DGX <b data-draw="lede_g_neg" data-source="gold_strata" data-field="in_or_partial" data-where="stratum=kw_negative&amp;run=DGX gemma3:12b" class="dash-skeleton">—</b>.
+    </p>
+    <p class="s4-note">Same commit (a778c6a), same data, same prompt (codebook_v1_1) on a MacBook (24 GB, local Ollama) and a DGX Spark, run on 2 December 2026. The Mac cannot hold qwen3.8:27b, so it ran the documented fallback gemma3:12b; the DGX ran both. Everything here is agreement between automated runs, not accuracy: no adjudicated human gold labels exist yet.</p>
+  </header>
+
+  <section id="tiles" class="s4-tiles">
+    <div class="s4-card" id="tile-det">
+      <p class="s4-card-label">Keyword layer and baseline files identical on both machines</p>
+      <p class="s4-card-value"><span data-draw="tile_det" data-source="det_summary" data-field="identical" data-row="0" class="dash-skeleton">—</span> / <span data-draw="tile_det_total" data-source="det_summary" data-field="total" data-row="0" class="dash-skeleton">—</span></p>
+      <p class="s4-card-sub">sha256 of every baseline and M2 output file</p>
+    </div>
+    <div class="s4-card" id="tile-machine">
+      <p class="s4-card-label">Same model, other machine: gemma3:12b Mac vs DGX, κ</p>
+      <p class="s4-card-value"><span data-draw="tile_kappa_machine" data-source="gold_pairs" data-field="binary_kappa" data-where="pair=Mac gemma3:12b | DGX gemma3:12b" class="dash-skeleton">—</span></p>
+      <p class="s4-card-sub"><span data-draw="tile_full_machine" data-source="gold_pairs" data-field="identical_full_code" data-where="pair=Mac gemma3:12b | DGX gemma3:12b" class="dash-skeleton">—</span> of <span data-draw="tile_n_machine" data-source="gold_pairs" data-field="n" data-where="pair=Mac gemma3:12b | DGX gemma3:12b" class="dash-skeleton">—</span> units with an identical full code</p>
+    </div>
+    <div class="s4-card" id="tile-model">
+      <p class="s4-card-label">Other model, same machine: qwen3.8:27b vs gemma3:12b on the DGX, κ</p>
+      <p class="s4-card-value"><span data-draw="tile_kappa_model" data-source="gold_pairs" data-field="binary_kappa" data-where="pair=DGX gemma3:12b | DGX qwen3.8:27b" class="dash-skeleton">—</span></p>
+      <p class="s4-card-sub"><span data-draw="tile_full_model" data-source="gold_pairs" data-field="identical_full_code" data-where="pair=DGX gemma3:12b | DGX qwen3.8:27b" class="dash-skeleton">—</span> of <span data-draw="tile_n_model" data-source="gold_pairs" data-field="n" data-where="pair=DGX gemma3:12b | DGX qwen3.8:27b" class="dash-skeleton">—</span> units with an identical full code</p>
+    </div>
+    <div class="s4-card" id="tile-speed">
+      <p class="s4-card-label">Median seconds per LLM call</p>
+      <p class="s4-card-value"><span data-draw="tile_s_mac" data-source="gold_runs" data-field="median_s_per_call" data-where="run=Mac gemma3:12b" class="dash-skeleton">—</span> · <span data-draw="tile_s_dgxg" data-source="gold_runs" data-field="median_s_per_call" data-where="run=DGX gemma3:12b" class="dash-skeleton">—</span> · <span data-draw="tile_s_dgxq" data-source="gold_runs" data-field="median_s_per_call" data-where="run=DGX qwen3.8:27b" class="dash-skeleton">—</span></p>
+      <p class="s4-card-sub">Mac gemma · DGX gemma · DGX qwen. The DGX GPU was shared with another user's batch job, at least during the gemma runs.</p>
+    </div>
+  </section>
+
+  <section id="setup">
+    <h2>Setup of each LLM run</h2>
+    <p class="s4-note">The two gemma3:12b builds are not the same file (different digests) and run on different Ollama versions, so "same model" means same model and quantisation, not the same bytes.</p>
+    <div class="s4-tablewrap">
+      <table class="s4-table" data-source="gold_runs" data-row-key="run">
+        <thead><tr>
+          <th data-field="run">Run</th><th data-field="model">Model</th><th data-field="digest">Digest</th>
+          <th data-field="ollama">Ollama</th><th data-field="think">Thinking</th><th data-field="python">Python</th>
+          <th data-field="platform">Platform</th><th data-field="prompt_sha">Prompt sha256</th>
+        </tr></thead>
+        <tbody data-draw="t_setup"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="deterministic">
+    <h2>Keyword layer and 2023 baseline, file by file</h2>
+    <p class="s4-note">Steps without a model: <code>baseline</code> (reproduces EXAMPLE_GCI-HE_baseline_2023.csv) and <code>gold-run --method m2</code> with the strict and compound German keyword lists. Each step's own summary line is in the Steps table below.</p>
+    <div class="s4-tablewrap">
+      <table class="s4-table" data-source="det_files" data-row-key="file">
+        <thead><tr>
+          <th data-field="file">File</th><th data-field="sha_mac">sha256 Mac</th><th data-field="sha_dgx">sha256 DGX</th>
+          <th data-field="identical">Identical</th><th data-field="differing_cells" class="s4-num">Differing cells</th>
+        </tr></thead>
+        <tbody data-draw="t_det"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="steps">
+    <h2>Steps run on each machine</h2>
+    <p class="s4-note">The last summary line each pipeline step printed, taken from its log.</p>
+    <div class="s4-tablewrap">
+      <table class="s4-table" data-source="steps" data-row-key="step,machine">
+        <thead><tr><th data-field="step">Step</th><th data-field="machine">Machine</th><th data-field="result">Result</th></tr></thead>
+        <tbody data-draw="t_steps"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="gold">
+    <h2>Gold sample: how each run coded the units</h2>
+    <p class="s4-note">Scope per unit (codebook C1). "Failed" means the reply never passed the output schema after three attempts. The keyword rule (M2) has no "partial" class: a unit with any keyword hit counts as in scope.</p>
+    <div class="s4-chart" id="chart-scope" data-source="gold_runs">
+      <ul class="s4-legend" aria-hidden="true">
+        <li><span class="s4-swatch" data-scope-key="in"></span>In scope</li>
+        <li><span class="s4-swatch" data-scope-key="partial"></span>Partial</li>
+        <li><span class="s4-swatch" data-scope-key="out"></span>Out of scope</li>
+        <li><span class="s4-swatch" data-scope-key="failed"></span>Failed (schema)</li>
+      </ul>
+      <div data-draw="c_scope" class="dash-skeleton"></div>
+    </div>
+    <div class="s4-tablewrap">
+      <table class="s4-table" data-source="gold_runs" data-row-key="run">
+        <thead><tr>
+          <th data-field="run">Run</th><th data-field="coded" class="s4-num">Coded</th><th data-field="failed" class="s4-num">Failed</th>
+          <th data-field="retries" class="s4-num">Retries</th><th data-field="in" class="s4-num">In</th><th data-field="partial" class="s4-num">Partial</th>
+          <th data-field="out" class="s4-num">Out</th><th data-field="ENV_SUS" class="s4-num">ENV_SUS</th><th data-field="CLIMATE" class="s4-num">CLIMATE</th>
+          <th data-field="BIODIV" class="s4-num">BIODIV</th><th data-field="en_in_or_partial" class="s4-num">EN green</th><th data-field="en_coded" class="s4-num">EN coded</th>
+          <th data-field="de_in_or_partial" class="s4-num">DE green</th><th data-field="de_coded" class="s4-num">DE coded</th>
+          <th data-field="mean_confidence" class="s4-num">Mean confidence</th><th data-field="median_s_per_call" class="s4-num">Median s/call</th>
+          <th data-field="wall_clock_min" class="s4-num">Wall clock (min)</th><th data-field="output_tokens_mean" class="s4-num">Output tokens (mean)</th>
+        </tr></thead>
+        <tbody data-draw="t_gold_runs"></tbody>
+      </table>
+    </div>
+    <p class="s4-note">Theme counts (ENV_SUS, CLIMATE, BIODIV) are units carrying that theme. "Green" = in or partial scope. Output tokens include the hidden reasoning for qwen3.8:27b.</p>
+  </section>
+
+  <section id="agreement">
+    <h2>Agreement between runs on the gold sample</h2>
+    <p class="s4-note">Cohen's κ on the binary decision green (in or partial) vs out, per pair of runs, over the units both runs coded. The line marks κ = <b data-draw="ref_k">—</b>, the threshold the pipeline uses for good reliability.</p>
+    <div class="s4-chart" id="chart-kappa" data-source="gold_pairs">
+      <ul class="s4-legend" aria-hidden="true">
+        <li><span class="s4-dot-key" data-kind-key="same model, other machine"></span>Same model, other machine</li>
+        <li><span class="s4-dot-key" data-kind-key="same machine, other model"></span>Same machine, other model</li>
+        <li><span class="s4-dot-key" data-kind-key="other machine and model"></span>Other machine and model</li>
+        <li><span class="s4-dot-key" data-kind-key="LLM vs keyword rule"></span>LLM vs keyword rule</li>
+      </ul>
+      <div data-draw="c_kappa" class="dash-skeleton"></div>
+    </div>
+    <div class="s4-tablewrap">
+      <table class="s4-table" data-source="gold_pairs" data-row-key="pair">
+        <thead><tr>
+          <th data-field="comparison">Comparison</th><th data-field="run_a">Run A</th><th data-field="run_b">Run B</th>
+          <th data-field="n" class="s4-num">Units</th><th data-field="binary_agreement" class="s4-num">Agreement (green/out)</th>
+          <th data-field="binary_kappa" class="s4-num">κ (green/out)</th><th data-field="scope3_kappa" class="s4-num">κ (in/partial/out)</th>
+          <th data-field="kappa_ENV_SUS" class="s4-num">κ ENV_SUS</th><th data-field="kappa_CLIMATE" class="s4-num">κ CLIMATE</th>
+          <th data-field="kappa_BIODIV" class="s4-num">κ BIODIV</th><th data-field="identical_full_code" class="s4-num">Identical full code</th>
+          <th data-field="units_differing" class="s4-num">Units differing (scope or themes)</th>
+        </tr></thead>
+        <tbody data-draw="t_pairs"></tbody>
+      </table>
+    </div>
+    <p class="s4-note">Identical full code = same scope, theme set, mode and SDG set.</p>
+
+    <h2 id="confusion-h">Where two runs disagree on scope</h2>
+    <div class="s4-select-row">
+      <label for="s4-pair">Pair</label>
+      <select id="s4-pair" class="dash-select" data-draw="sel_pair" data-source="gold_confusion" aria-label="Pair of runs"></select>
+    </div>
+    <div class="s4-tablewrap">
+      <table class="s4-table" data-source="gold_confusion" data-row-key="pair,scope_a,scope_b">
+        <thead><tr>
+          <th data-field="scope_a">Scope in run A</th><th data-field="scope_b">Scope in run B</th><th data-field="units" class="s4-num">Units</th>
+        </tr></thead>
+        <tbody data-draw="t_confusion"></tbody>
+      </table>
+    </div>
+
+    <h2 id="strata-h">Units the keyword rule calls negative</h2>
+    <p class="s4-note">The gold sample was drawn in two strata, units with and without a keyword hit. Green units that an LLM finds among the keyword-negative ones are candidate recall gains, or over-assignment; only the human gold standard can say which.</p>
+    <div class="s4-tablewrap">
+      <table class="s4-table" data-source="gold_strata" data-row-key="stratum,run">
+        <thead><tr>
+          <th data-field="run">Run</th><th data-field="stratum">Stratum</th><th data-field="units_in_stratum" class="s4-num">Units</th>
+          <th data-field="in_or_partial" class="s4-num">Coded green</th>
+        </tr></thead>
+        <tbody data-draw="t_strata"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="he">
+    <h2>HE probe: a module sample, every field</h2>
+    <p class="s4-note"><code>he-run --method m3 --sample 10</code>: the same randomly drawn modules (seed from config.py) on every run, one call per field. A full HE run over all modules (about 7 hours according to RUN_ME) was not part of this comparison.</p>
+    <div class="s4-tablewrap">
+      <table class="s4-table" data-source="he_runs" data-row-key="run">
+        <thead><tr>
+          <th data-field="run">Run</th><th data-field="modules" class="s4-num">Modules</th><th data-field="units" class="s4-num">Units</th>
+          <th data-field="failed" class="s4-num">Failed</th><th data-field="in" class="s4-num">In</th><th data-field="partial" class="s4-num">Partial</th><th data-field="out" class="s4-num">Out</th>
+        </tr></thead>
+        <tbody data-draw="t_he_runs"></tbody>
+      </table>
+    </div>
+    <h2 id="he-pairs-h">HE probe: agreement between runs</h2>
+    <div class="s4-tablewrap">
+      <table class="s4-table" data-source="he_pairs" data-row-key="pair">
+        <thead><tr>
+          <th data-field="comparison">Comparison</th><th data-field="pair">Pair</th><th data-field="n_units" class="s4-num">Units</th>
+          <th data-field="binary_agreement" class="s4-num">Agreement (green/out)</th><th data-field="binary_kappa" class="s4-num">κ (green/out)</th>
+          <th data-field="scope3_kappa" class="s4-num">κ (in/partial/out)</th><th data-field="identical_full_code" class="s4-num">Identical full code</th>
+        </tr></thead>
+        <tbody data-draw="t_he_pairs"></tbody>
+      </table>
+    </div>
+    <details id="he-gci">
+      <summary>GCI per programme from the probe (plumbing check only)</summary>
+      <p class="s4-note">With one or two modules per programme these indicator values only show that scoring runs end to end. They are not estimates of any programme's GCI.</p>
+      <div class="s4-tablewrap">
+        <table class="s4-table" data-source="he_gci" data-row-key="run,variant,programme">
+          <thead><tr>
+            <th data-field="run">Run</th><th data-field="variant">Variant</th><th data-field="programme">Programme</th>
+            <th data-field="n_modules" class="s4-num">Modules</th><th data-field="GCI" class="s4-num">GCI 0–100</th><th data-field="validity">Validity</th>
+          </tr></thead>
+          <tbody data-draw="t_he_gci"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <details id="caveats">
+    <summary>Caveats and how the runs were made</summary>
+    <ul>
+      <li>The DGX GPU was shared with another user's batch job (deepseek-r1:32b and medgemma-27b) while the gemma3:12b runs went. Whether it also overlapped the qwen3.8:27b run was not checked; the job had ended by the next morning. DGX times are upper bounds, not benchmarks.</li>
+      <li>gemma3:12b sometimes answers scope "partial" with no theme, which the output schema rejects. At temperature 0 with a fixed seed the retry gets the same answer, so those units stay failed. Pairwise statistics use only units both runs coded.</li>
+      <li>qwen3.8:27b with thinking is not deterministic (review REPORT_2 §4.2). This is a single run; the test–retest replicate from RUN_ME step 5 was not run.</li>
+      <li>Not run: the full HE run (about 7 hours), few-shot M4 and <code>evaluate</code> (both need the adjudicated human gold standard).</li>
+      <li>This page holds codes and numbers only. Curriculum text, model quotes, hidden reasoning, audit logs and caches stay on the Mac's university Nextcloud and on the DGX.</li>
+      <li>Mac: <code>output/mac</code>. DGX: <code>~/s4_pipeline/output/dgx_qwen</code> and <code>dgx_gemma</code>, run in tmux session <code>s4</code>; a copy without audit logs, caches and unit texts is in <code>output/dgx</code> on the Mac, and this comparison in <code>output/comparison</code>.</li>
+    </ul>
+  </details>
+
+  <details id="sources" class="s4-sources">
+    <summary>Data files and code</summary>
+    <p class="s4-note">Every number on this page comes from one of these files. Their rows are embedded in this page, so it opens without a network or server; the links work when the <code>data</code> folder sits next to this file. The JSON files also carry the code that made them.</p>
+    <div class="s4-tablewrap">
+      <table class="s4-table">
+        <thead><tr><th>Data</th><th>What it holds</th><th>Files</th></tr></thead>
+        <tbody>
+          <tr><td>Gold-sample runs</td><td>One row per run on the 130-unit gold sample: setup, scope and theme counts, failures and timing.</td><td><a href="data/gold_runs.json">JSON</a> · <a href="data/gold_runs.csv">CSV</a></td></tr>
+          <tr><td>Gold-sample agreement by pair</td><td>Agreement and Cohen&#x27;s kappa between each pair of runs, over the gold units both runs coded.</td><td><a href="data/gold_pairs.json">JSON</a> · <a href="data/gold_pairs.csv">CSV</a></td></tr>
+          <tr><td>Scope cross-tab by pair</td><td>Gold units per combination of scope codes, for each pair of LLM runs.</td><td><a href="data/gold_confusion.json">JSON</a> · <a href="data/gold_confusion.csv">CSV</a></td></tr>
+          <tr><td>Green units by keyword stratum</td><td>Gold units coded in or partial scope, among units with and without a keyword hit.</td><td><a href="data/gold_strata.json">JSON</a> · <a href="data/gold_strata.csv">CSV</a></td></tr>
+          <tr><td>Keyword-layer file hashes</td><td>sha256 of each baseline and keyword-rule (M2) output file on the Mac and on the DGX.</td><td><a href="data/det_files.json">JSON</a> · <a href="data/det_files.csv">CSV</a></td></tr>
+          <tr><td>Pipeline steps per machine</td><td>The last summary line each pipeline step printed in its log, on each machine.</td><td><a href="data/steps.json">JSON</a> · <a href="data/steps.csv">CSV</a></td></tr>
+          <tr><td>HE probe runs</td><td>Scope counts per run on the 10-module HE probe.</td><td><a href="data/he_runs.json">JSON</a> · <a href="data/he_runs.csv">CSV</a></td></tr>
+          <tr><td>HE probe agreement by pair</td><td>Agreement and Cohen&#x27;s kappa between each pair of runs on the HE probe units.</td><td><a href="data/he_pairs.json">JSON</a> · <a href="data/he_pairs.csv">CSV</a></td></tr>
+          <tr><td>HE probe GCI per programme</td><td>GCI per programme and scoring variant from the 10-module probe: a plumbing check, not an estimate.</td><td><a href="data/he_gci.json">JSON</a> · <a href="data/he_gci.csv">CSV</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="s4-note">Computed by <a href="tools/compare_runs.py">tools/compare_runs.py</a> from s4pipe outputs (s4pipe 0.3.0, commit a778c6a; run 2026-12-02); this page built by <a href="tools/build_offline.py">tools/build_offline.py</a>.</p>
+  </details>
+  <p class="s4-built">Page built 2026-12-03 from data of the runs on 2 December 2026.</p>
+</div>
+
+<script>
+  dash.calc('det_summary', {
+    title: 'Identical files',
+    description: 'How many keyword-layer and baseline files have the same sha256 on both machines.',
+    inputs: ['det_files'],
+    fn: (files) => [{ identical: files.filter((f) => f.identical === 'yes').length, total: files.length }],
+  });
+
+  window.S4 = (() => {
+    const f2 = d3.format('.2f');
+    const pct = d3.format('.1%');
+    const fmt = {
+      k: (v) => (v == null || v === '' ? '—' : f2(+v)),
+      pct: (v) => (v == null || v === '' ? '—' : pct(+v)),
+      n: (v) => (v == null || v === '' ? '—' : d3.format(',')(+v)),
+      s: (v) => (v == null || v === '' ? '—' : d3.format('.1f')(+v)),
+      t: (v) => (v == null || v === '' ? '—' : String(v)),
+    };
+    const enc = (v) => String(v ?? '').replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D').replace(/,/g, '%2C');
+    function table(tbody, id, cols, keys, filter) {
+      const d = dash.data(id);
+      if (d.status === 'loading') return;
+      if (d.status !== 'ok') {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = cols.length;
+        td.className = 's4-err';
+        td.textContent = d.status === 'error' ? 'This table could not be loaded.' : '—';
+        tr.append(td);
+        tbody.replaceChildren(tr);
+        return;
+      }
+      const rows = filter ? d.data.filter(filter) : d.data;
+      tbody.replaceChildren(...rows.map((r) => {
+        const tr = document.createElement('tr');
+        tr.dataset.key = keys.map((k) => enc(r[k])).join(',');
+        for (const c of cols) {
+          const td = document.createElement('td');
+          td.textContent = (c.fmt || fmt.t)(r[c.f]);
+          if (c.num) td.classList.add('s4-num');
+          if (c.cls) { const k = c.cls(r[c.f]); if (k) td.classList.add(k); }
+          tr.append(td);
+        }
+        return tr;
+      }));
+    }
+    function cell(el, id, where, field, f) {
+      const d = dash.data(id);
+      if (d.status === 'loading') return;
+      el.classList.remove('dash-skeleton');
+      if (d.status !== 'ok') { el.textContent = '—'; return; }
+      const conds = Array.isArray(where[0]) ? where : [where];
+      const r = d.data.find((x) => conds.every(([k, v]) => String(x[k]) === v));
+      el.textContent = r ? (f || fmt.t)(r[field]) : '—';
+    }
+    function tip(box) {
+      let t = box.querySelector(':scope > .s4-tip');  // box is the drawing element itself
+      if (!t) { t = document.createElement('div'); t.className = 's4-tip'; t.hidden = true; box.append(t); }
+      return {
+        show(ev, lines) {
+          t.replaceChildren(...lines.map(([b, s], i) => {
+            const p = document.createElement('div');
+            if (b) { const e = document.createElement('b'); e.textContent = b; p.append(e); }
+            if (s) { const e = document.createElement('span'); e.textContent = (b ? ' ' : '') + s; p.append(e); }
+            return p;
+          }));
+          t.hidden = false;
+          const r = box.getBoundingClientRect();
+          let x = ev.clientX - r.left + 12, y = ev.clientY - r.top + 12;
+          const w = t.offsetWidth;
+          if (x + w > r.width) x = Math.max(0, ev.clientX - r.left - w - 12);
+          t.style.left = x + 'px';
+          t.style.top = y + 'px';
+        },
+        hide() { t.hidden = true; },
+      };
+    }
+    function textOn(el) {
+      const c = getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
+      if (!c) return '#111';
+      const [r, g, b] = c.slice(0, 3).map((v) => { v = v / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#111' : '#fff';
+    }
+    const SCOPE_COLORS = { in: dash.colors[0], partial: dash.colors[1], out: 'var(--cds-chart-muted)', failed: 'var(--cds-chart-status-critical)' };
+    const KIND_COLORS = {
+      'same model, other machine': dash.colors[0], 'same machine, other model': dash.colors[1],
+      'other machine and model': dash.colors[2], 'LLM vs keyword rule': dash.colors[3],
+    };
+    const REF_KAPPA = 0.8;
+    return { fmt, table, cell, tip, textOn, SCOPE_COLORS, KIND_COLORS, REF_KAPPA, state: { pair: null } };
+  })();
+</script>
+
+<script>
+  (() => {
+    const { fmt, table, cell } = window.S4;
+
+    dash.onData(() => {
+      const d = dash.data('det_summary');
+      if (d.status !== 'ok' || !d.data || !d.data.length) return;
+      const same = d.data[0].identical === d.data[0].total;
+      document.querySelectorAll('.s4-det-same').forEach((e) => { e.hidden = !same; });
+      document.querySelectorAll('.s4-det-diff').forEach((e) => { e.hidden = same; });
+      document.querySelectorAll('[data-scope-key]').forEach((e) => { e.style.background = window.S4.SCOPE_COLORS[e.dataset.scopeKey]; });
+      document.querySelectorAll('[data-kind-key]').forEach((e) => { e.style.background = window.S4.KIND_COLORS[e.dataset.kindKey]; });
+    });
+
+    const det = (field) => (el) => {
+      const d = dash.data('det_summary');
+      if (d.status === 'loading') return;
+      el.classList.remove('dash-skeleton');
+      el.textContent = d.status === 'ok' && d.data && d.data.length ? fmt.n(d.data[0][field]) : '—';
+    };
+    for (const n of ['det_identical', 'det_identical2', 'tile_det']) dash.draw(n, det('identical'));
+    for (const n of ['det_total', 'det_total2', 'tile_det_total']) dash.draw(n, det('total'));
+
+    const MACH = 'Mac gemma3:12b | DGX gemma3:12b';
+    const MODEL = 'DGX gemma3:12b | DGX qwen3.8:27b';
+    dash.draw('lede_agree_machine', (el) => cell(el, 'gold_pairs', ['pair', MACH], 'binary_agreement', fmt.pct));
+    dash.draw('lede_kappa_machine', (el) => cell(el, 'gold_pairs', ['pair', MACH], 'binary_kappa', fmt.k));
+    dash.draw('lede_agree_model', (el) => cell(el, 'gold_pairs', ['pair', MODEL], 'binary_agreement', fmt.pct));
+    dash.draw('lede_kappa_model', (el) => cell(el, 'gold_pairs', ['pair', MODEL], 'binary_kappa', fmt.k));
+    dash.draw('tile_kappa_machine', (el) => cell(el, 'gold_pairs', ['pair', MACH], 'binary_kappa', fmt.k));
+    dash.draw('tile_full_machine', (el) => cell(el, 'gold_pairs', ['pair', MACH], 'identical_full_code', fmt.n));
+    dash.draw('tile_n_machine', (el) => cell(el, 'gold_pairs', ['pair', MACH], 'n', fmt.n));
+    dash.draw('tile_kappa_model', (el) => cell(el, 'gold_pairs', ['pair', MODEL], 'binary_kappa', fmt.k));
+    dash.draw('tile_full_model', (el) => cell(el, 'gold_pairs', ['pair', MODEL], 'identical_full_code', fmt.n));
+    dash.draw('tile_n_model', (el) => cell(el, 'gold_pairs', ['pair', MODEL], 'n', fmt.n));
+    dash.draw('tile_s_mac', (el) => cell(el, 'gold_runs', ['run', 'Mac gemma3:12b'], 'median_s_per_call', fmt.s));
+    dash.draw('tile_s_dgxg', (el) => cell(el, 'gold_runs', ['run', 'DGX gemma3:12b'], 'median_s_per_call', fmt.s));
+    dash.draw('tile_s_dgxq', (el) => cell(el, 'gold_runs', ['run', 'DGX qwen3.8:27b'], 'median_s_per_call', fmt.s));
+
+    const Q = 'DGX qwen3.8:27b';
+    dash.draw('lede_q_coded', (el) => cell(el, 'gold_runs', ['run', Q], 'coded', fmt.n));
+    dash.draw('lede_q_units', (el) => cell(el, 'gold_runs', ['run', Q], 'units', fmt.n));
+    dash.draw('lede_q_retries', (el) => cell(el, 'gold_runs', ['run', Q], 'retries', fmt.n));
+    dash.draw('lede_g_failed_mac', (el) => cell(el, 'gold_runs', ['run', 'Mac gemma3:12b'], 'failed', fmt.n));
+    dash.draw('lede_g_failed_dgx', (el) => cell(el, 'gold_runs', ['run', 'DGX gemma3:12b'], 'failed', fmt.n));
+    dash.draw('lede_q_neg', (el) => cell(el, 'gold_strata', [['stratum', 'kw_negative'], ['run', Q]], 'in_or_partial', fmt.n));
+    dash.draw('lede_neg_n', (el) => cell(el, 'gold_strata', [['stratum', 'kw_negative'], ['run', Q]], 'units_in_stratum', fmt.n));
+    dash.draw('lede_g_neg', (el) => cell(el, 'gold_strata', [['stratum', 'kw_negative'], ['run', 'DGX gemma3:12b']], 'in_or_partial', fmt.n));
+    dash.draw('ref_k', (el) => { el.textContent = d3.format('.2f')(window.S4.REF_KAPPA); });
+    dash.draw('t_steps', (tb) => table(tb, 'steps', [{ f: 'step' }, { f: 'machine' }, { f: 'result' }], ['step', 'machine']));
+    const llmOnly = (r) => !String(r.run).startsWith('M2');
+    dash.draw('t_setup', (tb) => table(tb, 'gold_runs', [
+      { f: 'run' }, { f: 'model' }, { f: 'digest' }, { f: 'ollama' }, { f: 'think' }, { f: 'python' }, { f: 'platform' }, { f: 'prompt_sha' },
+    ], ['run'], llmOnly));
+    dash.draw('t_det', (tb) => table(tb, 'det_files', [
+      { f: 'file' }, { f: 'sha_mac' }, { f: 'sha_dgx' },
+      { f: 'identical', cls: (v) => (v === 'yes' ? 's4-yes' : 's4-no') }, { f: 'differing_cells', num: true, fmt: fmt.n },
+    ], ['file']));
+    dash.draw('t_gold_runs', (tb) => table(tb, 'gold_runs', [
+      { f: 'run' }, ...['coded', 'failed', 'retries', 'in', 'partial', 'out', 'ENV_SUS', 'CLIMATE', 'BIODIV',
+        'en_in_or_partial', 'en_coded', 'de_in_or_partial', 'de_coded'].map((f) => ({ f, num: true, fmt: fmt.n })),
+      { f: 'mean_confidence', num: true, fmt: fmt.k }, { f: 'median_s_per_call', num: true, fmt: fmt.s },
+      { f: 'wall_clock_min', num: true, fmt: fmt.s }, { f: 'output_tokens_mean', num: true, fmt: fmt.s },
+    ], ['run']));
+    dash.draw('t_pairs', (tb) => table(tb, 'gold_pairs', [
+      { f: 'comparison' }, { f: 'run_a' }, { f: 'run_b' }, { f: 'n', num: true, fmt: fmt.n },
+      { f: 'binary_agreement', num: true, fmt: fmt.pct }, { f: 'binary_kappa', num: true, fmt: fmt.k },
+      { f: 'scope3_kappa', num: true, fmt: fmt.k }, { f: 'kappa_ENV_SUS', num: true, fmt: fmt.k },
+      { f: 'kappa_CLIMATE', num: true, fmt: fmt.k }, { f: 'kappa_BIODIV', num: true, fmt: fmt.k },
+      { f: 'identical_full_code', num: true, fmt: fmt.n }, { f: 'units_differing', num: true, fmt: fmt.n },
+    ], ['pair']));
+
+    dash.draw('sel_pair', (sel) => {
+      const d = dash.data('gold_confusion');
+      const pairs = d.status === 'ok' ? [...new Set(d.data.map((r) => r.pair))] : [];
+      const st = window.S4.state;
+      if (!st.pair || !pairs.includes(st.pair)) st.pair = pairs.includes(MODEL) ? MODEL : pairs[0] || null;
+      sel.replaceChildren(...pairs.map((p) => new Option(p.replace(' | ', ' vs '), p)));
+      if (st.pair) sel.value = st.pair;
+      sel.onchange = () => { st.pair = sel.value; dash.draw('t_confusion'); };
+    });
+    dash.draw('t_confusion', (tb) => {
+      const st = window.S4.state;
+      if (!st.pair) {
+        const d = dash.data('gold_confusion');
+        if (d.status === 'ok') {
+          const pairs = [...new Set(d.data.map((r) => r.pair))];
+          st.pair = pairs.includes(MODEL) ? MODEL : pairs[0] || null;
+        }
+      }
+      table(tb, 'gold_confusion', [{ f: 'scope_a' }, { f: 'scope_b' }, { f: 'units', num: true, fmt: fmt.n }],
+        ['pair', 'scope_a', 'scope_b'], (r) => r.pair === st.pair);
+    });
+
+    dash.draw('t_strata', (tb) => table(tb, 'gold_strata', [
+      { f: 'run' }, { f: 'stratum' }, { f: 'units_in_stratum', num: true, fmt: fmt.n }, { f: 'in_or_partial', num: true, fmt: fmt.n },
+    ], ['stratum', 'run']));
+    dash.draw('t_he_runs', (tb) => table(tb, 'he_runs', [
+      { f: 'run' }, ...['modules', 'units', 'failed', 'in', 'partial', 'out'].map((f) => ({ f, num: true, fmt: fmt.n })),
+    ], ['run']));
+    dash.draw('t_he_pairs', (tb) => table(tb, 'he_pairs', [
+      { f: 'comparison' }, { f: 'pair' }, { f: 'n_units', num: true, fmt: fmt.n }, { f: 'binary_agreement', num: true, fmt: fmt.pct },
+      { f: 'binary_kappa', num: true, fmt: fmt.k }, { f: 'scope3_kappa', num: true, fmt: fmt.k }, { f: 'identical_full_code', num: true, fmt: fmt.n },
+    ], ['pair']));
+    dash.draw('t_he_gci', (tb) => table(tb, 'he_gci', [
+      { f: 'run' }, { f: 'variant' }, { f: 'programme' }, { f: 'n_modules', num: true, fmt: fmt.n },
+      { f: 'GCI', num: true, fmt: fmt.s }, { f: 'validity' },
+    ], ['run', 'variant', 'programme']));
+  })();
+</script>
+
+<script>
+  (() => {
+    const { tip, textOn, SCOPE_COLORS, KIND_COLORS, fmt } = window.S4;
+    const PARTS = [['in', 'In scope'], ['partial', 'Partial'], ['out', 'Out of scope'], ['failed', 'Failed (schema)']];
+
+    dash.draw('c_scope', (el) => {
+      const d = dash.data('gold_runs');
+      if (d.status === 'loading') return;
+      el.classList.remove('dash-skeleton');
+      if (d.status !== 'ok') { el.textContent = d.status === 'error' ? 'This chart could not be loaded.' : '—'; return; }
+      const rows = d.data;
+      el.setAttribute('role', 'img');
+      el.setAttribute('aria-label', 'Scope of the 130 gold units per run: ' + rows.map((r) =>
+        `${r.run}: ${r.in} in, ${r.partial} partial, ${r.out} out, ${r.failed} failed`).join('; '));
+      el.replaceChildren(...rows.map((r) => {
+        const total = PARTS.reduce((s, [k]) => s + (+r[k] || 0), 0) || 1;
+        const row = document.createElement('div');
+        row.className = 's4-row';
+        const lab = document.createElement('div');
+        lab.className = 's4-rowlabel';
+        lab.textContent = r.run;
+        const seg = document.createElement('div');
+        seg.className = 's4-seg';
+        for (const [k, name] of PARTS) {
+          const v = +r[k] || 0;
+          if (!v) continue;
+          const b = document.createElement('div');
+          b.style.flex = `${v} 0 0`;
+          b.style.background = SCOPE_COLORS[k];
+          b.textContent = String(v);
+          b.tabIndex = 0;
+          const lines = [[r.run, ''], [name + ':', `${v} of ${total} (${d3.format('.0%')(v / total)})`]];
+          b.addEventListener('pointermove', (ev) => tt.show(ev, lines));
+          b.addEventListener('pointerleave', () => tt.hide());
+          b.addEventListener('focus', () => { const rc = b.getBoundingClientRect(); tt.show({ clientX: rc.left, clientY: rc.bottom }, lines); });
+          b.addEventListener('blur', () => tt.hide());
+          b.setAttribute('aria-label', `${r.run}, ${name}: ${v}`);
+          seg.append(b);
+        }
+        row.append(lab, seg);
+        return row;
+      }));
+      const tt = tip(el);
+      requestAnimationFrame(() => el.querySelectorAll('.s4-seg > div').forEach((b) => {
+        b.style.color = textOn(b);
+        b.style.color = b.scrollWidth > b.clientWidth ? 'transparent' : b.style.color;
+      }));
+    });
+
+    dash.draw('c_kappa', (el) => {
+      const d = dash.data('gold_pairs');
+      if (d.status === 'loading') return;
+      el.classList.remove('dash-skeleton');
+      if (d.status !== 'ok') { el.textContent = d.status === 'error' ? 'This chart could not be loaded.' : '—'; return; }
+      const order = Object.keys(KIND_COLORS);
+      const rows = d.data.filter((r) => r.binary_kappa != null)
+        .sort((a, b) => order.indexOf(a.comparison) - order.indexOf(b.comparison) || b.binary_kappa - a.binary_kappa);
+      const lo = Math.min(0, Math.floor(d3.min(rows, (r) => +r.binary_kappa) * 10) / 10);
+      const x = (v) => `${((v - lo) / (1 - lo)) * 100}%`;
+      el.setAttribute('role', 'img');
+      el.setAttribute('aria-label', 'Cohen kappa per pair of runs: ' + rows.map((r) => `${r.run_a} vs ${r.run_b} ${fmt.k(r.binary_kappa)}`).join('; '));
+      const out = rows.map((r) => {
+        const row = document.createElement('div');
+        row.className = 's4-row';
+        const lab = document.createElement('div');
+        lab.className = 's4-rowlabel';
+        lab.textContent = `${r.run_a} vs ${r.run_b}`;
+        const sm = document.createElement('small');
+        sm.textContent = `κ ${fmt.k(r.binary_kappa)} · ${r.comparison}`;
+        lab.append(sm);
+        const tr = document.createElement('div');
+        tr.className = 's4-track';
+        const ref = document.createElement('div');
+        ref.className = 's4-ref';
+        ref.style.left = x(window.S4.REF_KAPPA);
+        const dot = document.createElement('div');
+        dot.className = 's4-dot';
+        dot.style.left = x(+r.binary_kappa);
+        dot.style.background = KIND_COLORS[r.comparison];
+        dot.tabIndex = 0;
+        const lines = [[`${r.run_a} vs ${r.run_b}`, ''], ['κ', fmt.k(r.binary_kappa)], ['Agreement', fmt.pct(r.binary_agreement)], ['Units', fmt.n(r.n)]];
+        dot.addEventListener('pointermove', (ev) => tt.show(ev, lines));
+        dot.addEventListener('pointerleave', () => tt.hide());
+        dot.addEventListener('focus', () => { const rc = dot.getBoundingClientRect(); tt.show({ clientX: rc.right, clientY: rc.bottom }, lines); });
+        dot.addEventListener('blur', () => tt.hide());
+        dot.setAttribute('aria-label', `${r.run_a} vs ${r.run_b}: kappa ${fmt.k(r.binary_kappa)}`);
+        tr.append(ref, dot);
+        row.append(lab, tr);
+        return row;
+      });
+      const axisRow = document.createElement('div');
+      axisRow.className = 's4-row';
+      const axis = document.createElement('div');
+      axis.className = 's4-axis';
+      for (let v = lo; v <= 1.0001; v += 0.2) {
+        const s = document.createElement('span');
+        s.style.left = x(v);
+        s.textContent = d3.format('.1f')(v);
+        axis.append(s);
+      }
+      axisRow.append(document.createElement('div'), axis);
+      el.replaceChildren(...out, axisRow);
+      const tt = tip(el);
+    });
+  })();
+</script>
+
+</main>
+<script>window.__s4boot();</script>
+</body>
+</html>
